@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.jadwalkita_app.twa",
+        "sha256_cert_fingerprints": ["9F:E4:45:6C:1B:7A:E0:37:16:B4:CB:3D:3A:44:44:55:BA:DC:A2:D4:13:0C:23:15:EF:77:C2:92:21:D2:FB:BA"]
+      }
+    }]
