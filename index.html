@@ -7,6 +7,12 @@
     <meta name="description" content="JadwalKITA - Catat jadwal projek, fee, tim freelance, pemasukan lain, pengeluaran harian, dan laporan keuangan.">
     <title>JadwalKITA - Manajemen Projek &amp; Keuangan</title>
     <link rel="manifest" href="manifest.json">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="JadwalKITA">
+    <link rel="icon" type="image/svg+xml" href="icon.svg">
+    <link rel="apple-touch-icon" href="icon-192.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -4133,6 +4139,31 @@
             closeConfirmModal,
             executeConfirmCallback
         });
+    </script>
+    <script>
+        // Pendaftaran Service Worker agar JadwalKITA memenuhi syarat PWA & PWABuilder
+        try {
+            if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+                window.addEventListener('load', () => {
+                    try {
+                        navigator.serviceWorker.register('./sw.js', { scope: './' })
+                            .then((reg) => {
+                                // Periksa pembaruan otomatis saat aplikasi dibuka kembali secara online
+                                if (reg && typeof reg.update === 'function') {
+                                    reg.update().catch(() => {});
+                                }
+                            })
+                            .catch((err) => {
+                                console.warn('Service Worker belum aktif:', err);
+                            });
+                    } catch (err) {
+                        console.warn('Registrasi Service Worker dilewati:', err);
+                    }
+                });
+            }
+        } catch (err) {
+            console.warn('Lingkungan ini tidak mendukung Service Worker:', err);
+        }
     </script>
 </body>
 </html>
