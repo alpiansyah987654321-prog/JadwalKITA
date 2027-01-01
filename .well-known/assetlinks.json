@@ -3,6 +3,6 @@
       "target": {
         "namespace": "android_app",
         "package_name": "io.github.jadwalkita_app.twa",
-        "sha256_cert_fingerprints": ["9F:E4:45:6C:1B:7A:E0:37:16:B4:CB:3D:3A:44:44:55:BA:DC:A2:D4:13:0C:23:15:EF:77:C2:92:21:D2:FB:BA"]
+        "sha256_cert_fingerprints": ["67:2E:BC:F9:5F:08:48:0C:0B:3B:36:82:82:88:BD:CE:70:1C:49:8B:7D:BE:00:4A:29:30:E0:65:36:91:25:E2"]
       }
     }]
