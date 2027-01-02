@@ -193,6 +193,7 @@
         .gap-2\.5 { gap: 0.625rem; }
         .gap-3 { gap: 0.75rem; }
         .gap-4 { gap: 1rem; }
+        .space-y-0\.5 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.125rem; }
         .space-y-1 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.25rem; }
         .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.375rem; }
         .space-y-2 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.5rem; }
@@ -254,6 +255,7 @@
         .rounded-t-3xl { border-top-left-radius: 1.5rem; border-top-right-radius: 1.5rem; }
         .shadow-lg { box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.22), 0 4px 6px -4px rgba(0, 0, 0, 0.16); }
         .opacity-65 { opacity: 0.65; }
+        .opacity-90 { opacity: 0.9; }
         .accent-teal-500 { accent-color: #14b8a6; }
 
         .overflow-x-auto { overflow-x: auto; }
@@ -806,11 +808,17 @@
 
             <!-- Banner Status Offline & Antrean Sinkronisasi -->
             <div id="offline-banner" class="hidden jk-card rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs jk-badge-warn">
-                <div class="flex items-center gap-2 min-w-0 flex-1">
-                    <span class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
-                    <span id="offline-banner-text" class="font-semibold leading-relaxed">Mode Offline aktif — perubahan disimpan aman di perangkat &amp; akan disinkronkan saat internet kembali.</span>
+                <div class="flex items-start gap-2 min-w-0 flex-1">
+                    <span class="w-2 h-2 rounded-full bg-amber-400 shrink-0 mt-1"></span>
+                    <div class="min-w-0 flex-1 space-y-0.5">
+                        <span id="offline-banner-text" class="block font-semibold leading-relaxed">Mode Offline aktif — perubahan disimpan aman di perangkat &amp; akan disinkronkan saat internet kembali.</span>
+                        <span id="offline-banner-detail" class="hidden block text-[10.5px] opacity-90 leading-relaxed"></span>
+                    </div>
                 </div>
-                <button type="button" id="offline-retry-btn" onclick="manualSyncNow()" class="hidden jk-btn-secondary px-2.5 py-1 rounded-lg text-[10.5px] font-bold shrink-0 cursor-pointer">Sinkronkan</button>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" id="offline-clear-btn" onclick="confirmClearStuckSyncQueue()" class="hidden jk-btn-danger px-2.5 py-1 rounded-lg text-[10.5px] font-bold shrink-0 cursor-pointer">Buang Antrean</button>
+                    <button type="button" id="offline-retry-btn" onclick="manualSyncNow()" class="hidden jk-btn-secondary px-2.5 py-1 rounded-lg text-[10.5px] font-bold shrink-0 cursor-pointer">Sinkronkan</button>
+                </div>
             </div>
 
             <!-- Banner Migrasi Data Lama (Hanya tampil jika terdeteksi data versi lama tanpa namespace akun) -->
@@ -2020,6 +2028,7 @@
         const ALL_TABS = ['dashboard', 'projects', 'team', 'incomes', 'expenses', 'reports'];
         const LIST_PAGE_SIZE = 40;
         const BATCH_CHUNK_LIMIT = 400;
+        const MA_BATCH_CHUNK_LIMIT = 15; // Jaga di bawah batas 20 panggilan exists()/get() per batch di Firestore Rules
         const SENT_REMINDER_MAX_AGE_MS = 60 * 24 * 60 * 60 * 1000;
 
         const MONTH_NAMES = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
@@ -2075,6 +2084,8 @@
         let isSyncingCloud = false;
         let isUsingCacheSnapshot = false;
         let cloudSessionExpired = false;
+        let lastSyncErrorInfo = '';
+        let hasAttemptedInitMeta = false;
         let cloudInitPromise = null;
         let networkListenersAttached = false;
 
@@ -2662,7 +2673,6 @@
                     try {
                         return JSON.parse(raw);
                     } catch (parseErr) {
-                        // Kompatibilitas mundur jika sebelumnya tersimpan string mentah mis. 'dark'
                         if (typeof fallback === 'string') return raw;
                         return fallback;
                     }
@@ -2927,6 +2937,35 @@
             return total;
         }
 
+        function describePendingSyncOps() {
+            if (!syncQueue) return '';
+            const parts = [];
+            if (syncQueue.metaDirty) parts.push('metadata');
+            if (syncQueue.resetReportNotes) {
+                parts.push('reset catatan laporan');
+            } else {
+                const noteCnt = Object.keys(syncQueue.dirtyReportNoteKeys || {}).length + Object.keys(syncQueue.deletedReportNoteKeys || {}).length;
+                if (noteCnt > 0) parts.push(`${noteCnt} catatan laporan`);
+            }
+            const labelMap = {
+                projects: 'projek',
+                incomes: 'pemasukan',
+                expenses: 'pengeluaran',
+                freelancers: 'kontak',
+                members: 'anggota',
+                member_assignments: 'akses anggota'
+            };
+            Object.keys(syncQueue.upserts || {}).forEach(col => {
+                const cnt = Object.keys(syncQueue.upserts[col] || {}).length;
+                if (cnt > 0) parts.push(`${cnt} ${labelMap[col] || col}`);
+            });
+            Object.keys(syncQueue.deletes || {}).forEach(col => {
+                const cnt = Object.keys(syncQueue.deletes[col] || {}).length;
+                if (cnt > 0) parts.push(`hapus ${cnt} ${labelMap[col] || col}`);
+            });
+            return parts.join(', ') || 'antrean';
+        }
+
         function persistSyncQueue() {
             if (!currentSession) return;
             safeWriteJson(scopedKey(KEYS.syncQueue), syncQueue);
@@ -3013,15 +3052,27 @@
             persistSyncQueue();
         }
 
-        function hasAnyPendingForCollection(colName) {
-            return Object.keys((syncQueue.upserts && syncQueue.upserts[colName]) || {}).length > 0
-                || Object.keys((syncQueue.deletes && syncQueue.deletes[colName]) || {}).length > 0;
+        function confirmClearStuckSyncQueue() {
+            const desc = describePendingSyncOps();
+            openConfirmModal(
+                'Buang Antrean Sinkronisasi',
+                `Kosongkan antrean yang tertahan (${desc})? Data yang sudah tersimpan lokal di perangkat Anda TIDAK akan dihapus, hanya status antrean kirim ke cloud yang direset.`,
+                () => {
+                    syncQueue = createEmptySyncQueue(getActiveWorkspaceId());
+                    lastSyncErrorInfo = '';
+                    persistSyncQueue();
+                    updateCloudStatusUI('Antrean dibersihkan (Lokal aman)', 'synced');
+                    showToast('Antrean sinkronisasi dibersihkan. Data lokal tetap aman.', 'info');
+                }
+            );
         }
 
         function updateOfflineBanner() {
             const banner = document.getElementById('offline-banner');
             const textEl = document.getElementById('offline-banner-text');
+            const detailEl = document.getElementById('offline-banner-detail');
             const retryBtn = document.getElementById('offline-retry-btn');
+            const clearBtn = document.getElementById('offline-clear-btn');
             if (!banner || !textEl) return;
             const isOffline = navigator.onLine === false;
             const pending = countPendingSyncOps();
@@ -3030,17 +3081,29 @@
             if (isOffline) {
                 banner.classList.remove('hidden');
                 if (retryBtn) retryBtn.classList.add('hidden');
+                if (clearBtn) clearBtn.classList.add('hidden');
+                if (detailEl) { detailEl.classList.add('hidden'); detailEl.textContent = ''; }
                 textEl.textContent = pending > 0
-                    ? `Mode Offline aktif — ${pending} perubahan tersimpan aman di perangkat & akan otomatis disinkronkan saat internet kembali.`
+                    ? `Mode Offline aktif — ${pending} perubahan (${describePendingSyncOps()}) tersimpan aman di perangkat & akan otomatis disinkronkan saat internet kembali.`
                     : 'Mode Offline aktif — Anda tetap bisa membaca & menambah data, akan disinkronkan otomatis saat online.';
             } else if (showCloud && pending > 0) {
                 banner.classList.remove('hidden');
                 if (retryBtn) retryBtn.classList.remove('hidden');
                 textEl.textContent = isSyncingCloud
                     ? `Menyinkronkan ${pending} perubahan tertunda ke server cloud...`
-                    : `${pending} perubahan menunggu sinkronisasi ke cloud.`;
+                    : `${pending} perubahan menunggu sinkronisasi ke cloud (${describePendingSyncOps()}).`;
+                if (detailEl && lastSyncErrorInfo) {
+                    detailEl.textContent = lastSyncErrorInfo;
+                    detailEl.classList.remove('hidden');
+                    if (clearBtn) clearBtn.classList.remove('hidden');
+                } else {
+                    if (detailEl) { detailEl.classList.add('hidden'); detailEl.textContent = ''; }
+                    if (clearBtn) clearBtn.classList.add('hidden');
+                }
             } else {
                 banner.classList.add('hidden');
+                if (detailEl) { detailEl.classList.add('hidden'); detailEl.textContent = ''; }
+                if (clearBtn) clearBtn.classList.add('hidden');
             }
         }
 
@@ -3117,6 +3180,8 @@
             defaultReminderOffset = 1440;
             gcalConfig = createDefaultGcalConfig();
             syncQueue = createEmptySyncQueue();
+            lastSyncErrorInfo = '';
+            hasAttemptedInitMeta = false;
             selectedCalDate = '';
             calPickerMode = '';
             modalFreelancerRows = [];
@@ -3188,7 +3253,6 @@
         }
         function saveMembers() {
             if (!currentSession || isMemberRole()) return;
-            // Bersihkan field password plaintext dari seluruh data member & hapus hash bila sudah di Firebase
             members = members.map(m => {
                 if (!m || typeof m !== 'object') return m;
                 const copy = { ...m };
@@ -3339,6 +3403,8 @@
 
         function buildMemberAssignmentEntries(proj) {
             if (!proj || !proj.id) return [];
+            const wsId = getActiveWorkspaceId();
+            if (!wsId) return [];
             const entries = {};
             const flList = Array.isArray(proj.freelancers) ? proj.freelancers : [];
             flList.forEach(f => {
@@ -3348,6 +3414,8 @@
                 if (!entries[key]) {
                     entries[key] = {
                         id: `${proj.id}_${key}`,
+                        ownerUid: wsId,
+                        workspaceId: wsId,
                         projectId: proj.id,
                         memberUid: key,
                         memberEmail: normalizeEmail(mem.email || f.email),
@@ -3387,7 +3455,9 @@
 
         // --- MANAJEMEN AUTH CLOUD FIREBASE ---
         function mapFirebaseAuthError(err) {
-            const code = (err && err.code) || '';
+            const code = String((err && err.code) || '').toLowerCase();
+            const rawMsg = String((err && err.message) || '');
+            const msgLower = rawMsg.toLowerCase();
             if (code === 'auth/email-already-in-use') return 'Email ini sudah terdaftar di Firebase Auth. Silakan gunakan tab "Masuk" atau "Lupa password?".';
             if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') return 'Email atau password tidak sesuai.';
             if (code === 'auth/weak-password') return 'Password terlalu lemah (minimal 6 karakter).';
@@ -3396,8 +3466,13 @@
             if (code === 'auth/requires-recent-login') return 'Perubahan ini memerlukan verifikasi keamanan. Masukkan Password Lama atau gunakan link reset email.';
             if (code === 'auth/network-request-failed') return 'Koneksi internet bermasalah. Periksa jaringan Anda lalu coba lagi.';
             if (code === 'auth/operation-not-allowed') return 'Metode Email/Password belum diaktifkan di Firebase Console.';
-            if (code === 'permission-denied') return 'Akses ditolak oleh Firestore Security Rules. Pastikan Rules sudah dipublikasikan.';
-            return (err && err.message) ? err.message : 'Terjadi kesalahan pada server cloud.';
+            if (code === 'permission-denied' || code.includes('permission-denied') || msgLower.includes('missing or insufficient permissions')) {
+                return 'Akses ditolak oleh Firestore Security Rules. Pastikan Rules proyek jadwal-kita-b90b9 sudah diperbarui & belum kedaluwarsa.';
+            }
+            if (code === 'unauthenticated' || code.includes('unauthenticated')) {
+                return 'Sesi login cloud tidak valid. Silakan keluar lalu masuk ulang.';
+            }
+            return rawMsg || 'Terjadi kesalahan pada server cloud.';
         }
 
         function getActiveCloudConfig() {
@@ -3519,7 +3594,6 @@
                     let initialAuthCheckDone = false;
                     authMod.onAuthStateChanged(cloudAuth, (user) => {
                         cloudUser = user || null;
-                        // Validasi ketat kesamaan UID sesi aktif vs Firebase Auth currentUser
                         if (currentSession && !isLocalDemoSession()) {
                             if (user && currentSession.uid && user.uid !== currentSession.uid) {
                                 showToast('Sesi akun berbeda terdeteksi. Anda dikeluarkan demi keamanan data.', 'error');
@@ -3538,7 +3612,7 @@
                                 if (cloudUnsubscribers.length === 0) {
                                     startWorkspaceCloudListener();
                                 }
-                                if (navigator.onLine !== false && countPendingSyncOps() > 0) {
+                                if (navigator.onLine !== false && countPendingSyncOps() > 0 && !lastSyncErrorInfo) {
                                     flushSyncQueueToCloud(false);
                                 }
                             }
@@ -3728,7 +3802,7 @@
 
             const onListenerErr = (err) => {
                 console.warn('Cloud listener error:', err);
-                const msg = (err && err.code === 'permission-denied')
+                const msg = (err && (String(err.code || '').includes('permission-denied') || String(err.message || '').toLowerCase().includes('insufficient permissions')))
                     ? 'Akses Cloud ditolak (cek Rules)'
                     : 'Mode Offline / cache lokal';
                 updateCloudStatusUI(msg, 'offline');
@@ -3744,13 +3818,17 @@
                     isApplyingCloudSnapshot = true;
                     try { targetSetter(docs); } finally { isApplyingCloudSnapshot = false; }
                     if (!isUsingCacheSnapshot && navigator.onLine !== false) {
-                        updateCloudStatusUI(countPendingSyncOps() > 0 ? `${countPendingSyncOps()} menunggu sync` : 'Cloud Tersinkron', countPendingSyncOps() > 0 ? 'syncing' : 'synced');
+                        if (lastSyncErrorInfo) {
+                            updateCloudStatusUI('Gagal sync — cek Rules', 'offline');
+                        } else {
+                            const pending = countPendingSyncOps();
+                            updateCloudStatusUI(pending > 0 ? `${pending} menunggu sync` : 'Cloud Tersinkron', pending > 0 ? 'syncing' : 'synced');
+                        }
                     }
                 }, onListenerErr));
             };
 
             if (isMemberRole()) {
-                // Member hanya mendengar member_assignments milik UID-nya & pemasukan/pengeluaran pribadi
                 const q = fsModRef.query(
                     fsModRef.collection(cloudDb, 'member_assignments'),
                     fsModRef.where('memberUid', '==', currentSession.uid)
@@ -3783,7 +3861,7 @@
                 return;
             }
 
-            // Owner / User: mendengarkan dokumen metadata workspace (TIDAK otomatis mengunggah data lama saat !snap.exists!)
+            // Owner / User: mendengarkan dokumen metadata workspace
             const wsRef = fsModRef.doc(cloudDb, 'workspaces', wsId);
             cloudUnsubscribers.push(fsModRef.onSnapshot(wsRef, { includeMetadataChanges: true }, (snap) => {
                 isUsingCacheSnapshot = !!(snap.metadata && snap.metadata.fromCache);
@@ -3793,7 +3871,6 @@
                         const d = snap.data() || {};
                         if (d.reportNotes && typeof d.reportNotes === 'object' && !syncQueue.resetReportNotes) {
                             const mergedNotes = sanitizeReportNotes(d.reportNotes);
-                            // Pertahankan perubahan catatan offline yang belum terkirim
                             Object.keys(syncQueue.deletedReportNoteKeys || {}).forEach(k => delete mergedNotes[k]);
                             Object.keys(syncQueue.dirtyReportNoteKeys || {}).forEach(k => {
                                 if (reportNotes[k]) mergedNotes[k] = reportNotes[k];
@@ -3814,8 +3891,9 @@
                         }
                         markTabsDirty(['reports']);
                         renderActiveTab(true);
-                    } else if (!isUsingCacheSnapshot) {
-                        // Workspace baru & kosong di server: hanya buat dokumen metadata kosong (jangan pernah unggah data akun lain!)
+                    } else if (!isUsingCacheSnapshot && !hasAttemptedInitMeta) {
+                        // Coba inisialisasi dokumen metadata kosong sekali per sesi (cegah loop error bila Rules menolak)
+                        hasAttemptedInitMeta = true;
                         markMetaDirty();
                         flushSyncQueueToCloud(false);
                     }
@@ -3823,7 +3901,6 @@
                 updateLegacyImportBanner();
             }, onListenerErr));
 
-            // 5 subkoleksi workspace
             attachPrivateSubColListener('projects', (docs) => {
                 projects = mergeLocalPendingIntoServerList('projects', docs).map(sanitizeProject).filter(Boolean);
                 saveProjects();
@@ -3880,7 +3957,7 @@
             }
         }
 
-        // Kirim perubahan inkremental dengan chunk <= 400 operasi per writeBatch + updateDoc/deleteField untuk reportNotes
+        // Kirim perubahan inkremental dengan batch terpisah (workspaceOps vs memberAssignOps vs reportNotes)
         async function flushSyncQueueToCloud(showToastMsg = false) {
             if (isSyncingCloud) return;
             if (!cloudReady || !fsModRef || !cloudDb || !currentSession || isLocalDemoSession() || cloudSessionExpired) {
@@ -3901,7 +3978,10 @@
             if (!wsId) return;
             ensureSyncQueueWorkspace(wsId);
 
-            const snapshotOps = [];
+            const wsOps = [];
+            const maOps = [];
+            const maProjectIds = new Set();
+            const wsLabels = new Set();
             const nowTs = new Date().toISOString();
             const sentUpserts = {};
             const sentDeletes = {};
@@ -3912,7 +3992,7 @@
 
             if (sentMeta) {
                 const wsRef = fsModRef.doc(cloudDb, 'workspaces', wsId);
-                snapshotOps.push({
+                wsOps.push({
                     type: 'set',
                     ref: wsRef,
                     data: {
@@ -3925,6 +4005,7 @@
                     },
                     merge: true
                 });
+                wsLabels.add('metadata workspace');
             }
 
             const allowedCols = isMemberRole() ? ['incomes', 'expenses'] : ['projects', 'incomes', 'expenses', 'freelancers', 'members'];
@@ -3946,24 +4027,30 @@
                     const payload = colName === 'members'
                         ? sanitizeMemberForCloud(item)
                         : { ...item, updatedAt: item.updatedAt || nowTs };
-                    snapshotOps.push({ type: 'set', ref: fsModRef.doc(colRef, id), data: payload, merge: false });
+                    wsOps.push({ type: 'set', ref: fsModRef.doc(colRef, id), data: payload, merge: false });
+                    wsLabels.add(colName);
                     sentUpserts[colName].push(id);
                     if (colName === 'projects' && isOwnerRole()) {
-                        buildMemberAssignmentEntries(item).forEach(entry => {
-                            snapshotOps.push({
-                                type: 'set',
-                                ref: fsModRef.doc(cloudDb, 'member_assignments', entry.id),
-                                data: entry,
-                                merge: false
+                        const entries = buildMemberAssignmentEntries(item);
+                        if (entries.length > 0) {
+                            maProjectIds.add(item.id);
+                            entries.forEach(entry => {
+                                maOps.push({
+                                    type: 'set',
+                                    ref: fsModRef.doc(cloudDb, 'member_assignments', entry.id),
+                                    data: entry,
+                                    merge: false
+                                });
                             });
-                        });
+                        }
                     }
                 }
 
                 const delIds = Object.keys(syncQueue.deletes[colName] || {});
                 sentDeletes[colName] = [];
                 for (const id of delIds) {
-                    snapshotOps.push({ type: 'delete', ref: fsModRef.doc(colRef, id) });
+                    wsOps.push({ type: 'delete', ref: fsModRef.doc(colRef, id) });
+                    wsLabels.add(`hapus ${colName}`);
                     sentDeletes[colName].push(id);
                 }
             }
@@ -3972,13 +4059,14 @@
                 const maDelIds = Object.keys(syncQueue.deletes.member_assignments || {});
                 sentDeletes.member_assignments = [];
                 for (const id of maDelIds) {
-                    snapshotOps.push({ type: 'delete', ref: fsModRef.doc(cloudDb, 'member_assignments', id) });
+                    maOps.push({ type: 'delete', ref: fsModRef.doc(cloudDb, 'member_assignments', id) });
                     sentDeletes.member_assignments.push(id);
                 }
             }
 
             const hasNotesWork = sentResetNotes || sentDirtyNotes.length > 0 || sentDeletedNotes.length > 0;
-            if (snapshotOps.length === 0 && !hasNotesWork) {
+            if (wsOps.length === 0 && maOps.length === 0 && !hasNotesWork) {
+                lastSyncErrorInfo = '';
                 updateCloudStatusUI('Cloud Tersinkron', 'synced');
                 if (showToastMsg) showToast('Semua data sudah sinkron dengan server!', 'success');
                 return;
@@ -3987,72 +4075,135 @@
             isSyncingCloud = true;
             updateCloudStatusUI('Menyinkronkan...', 'syncing');
 
-            try {
-                // Commit batch dokumen reguler terlebih dahulu
-                for (let i = 0; i < snapshotOps.length; i += BATCH_CHUNK_LIMIT) {
-                    const chunk = snapshotOps.slice(i, i + BATCH_CHUNK_LIMIT);
+            let wsCommitted = wsOps.length === 0;
+            let maCommitted = maOps.length === 0;
+            let notesCommitted = !hasNotesWork;
+            let failedStage = '';
+            let failedErr = null;
+
+            const commitOpsChunked = async (ops, limit) => {
+                for (let i = 0; i < ops.length; i += limit) {
+                    const chunk = ops.slice(i, i + limit);
                     const batch = fsModRef.writeBatch(cloudDb);
                     chunk.forEach(op => {
-                        if (op.type === 'set') batch.set(op.ref, op.data, op.merge ? { merge: true } : undefined);
-                        else if (op.type === 'delete') batch.delete(op.ref);
+                        if (op.type === 'set') {
+                            if (op.merge) batch.set(op.ref, op.data, { merge: true });
+                            else batch.set(op.ref, op.data);
+                        } else if (op.type === 'delete') {
+                            batch.delete(op.ref);
+                        }
                     });
                     await batch.commit();
                 }
+            };
 
-                // Pembaruan / penghapusan reportNotes secara eksplisit agar map lama benar-benar terhapus di Firestore
-                if (hasNotesWork) {
-                    const wsRef = fsModRef.doc(cloudDb, 'workspaces', wsId);
-                    if (sentResetNotes) {
-                        try {
-                            await fsModRef.updateDoc(wsRef, { reportNotes: {}, updatedAt: nowTs });
-                        } catch (uErr) {
-                            await fsModRef.setDoc(wsRef, { ownerUid: wsId, reportNotes: {}, updatedAt: nowTs }, { merge: true });
-                        }
-                    } else {
-                        const args = [];
-                        sentDirtyNotes.forEach(k => {
-                            if (reportNotes[k]) {
-                                args.push(new fsModRef.FieldPath('reportNotes', k), reportNotes[k]);
-                            } else {
-                                args.push(new fsModRef.FieldPath('reportNotes', k), fsModRef.deleteField());
-                            }
-                        });
-                        sentDeletedNotes.forEach(k => {
-                            args.push(new fsModRef.FieldPath('reportNotes', k), fsModRef.deleteField());
-                        });
-                        args.push(new fsModRef.FieldPath('updatedAt'), nowTs);
-                        try {
-                            await fsModRef.updateDoc(wsRef, ...args);
-                        } catch (uErr) {
-                            // Jika dokumen workspace belum ada, buat dengan setDoc
-                            const patch = {};
-                            sentDirtyNotes.forEach(k => { if (reportNotes[k]) patch[k] = reportNotes[k]; });
-                            await fsModRef.setDoc(wsRef, { ownerUid: wsId, reportNotes: patch, updatedAt: nowTs }, { merge: true });
-                        }
+            try {
+                // Tahap 1: Metadata & subkoleksi utama
+                if (wsOps.length > 0) {
+                    try {
+                        await commitOpsChunked(wsOps, BATCH_CHUNK_LIMIT);
+                        wsCommitted = true;
+                    } catch (err) {
+                        failedStage = Array.from(wsLabels).join(', ') || 'workspaces';
+                        failedErr = err;
+                        console.warn('Gagal sinkron tahap workspaceOps:', failedStage, err);
                     }
                 }
 
-                // Bersihkan hanya operasi yang berhasil dikirim
-                if (sentMeta) syncQueue.metaDirty = false;
-                if (sentResetNotes) syncQueue.resetReportNotes = false;
-                sentDirtyNotes.forEach(k => delete syncQueue.dirtyReportNoteKeys[k]);
-                sentDeletedNotes.forEach(k => delete syncQueue.deletedReportNoteKeys[k]);
-                Object.keys(sentUpserts).forEach(col => {
-                    sentUpserts[col].forEach(id => { delete syncQueue.upserts[col][id]; });
-                });
-                Object.keys(sentDeletes).forEach(col => {
-                    sentDeletes[col].forEach(id => { delete syncQueue.deletes[col][id]; });
-                });
-                persistSyncQueue();
+                // Tahap 2: Akses anggota (member_assignments) terpisah agar tidak memblokir data utama
+                if (maOps.length > 0) {
+                    try {
+                        await commitOpsChunked(maOps, MA_BATCH_CHUNK_LIMIT);
+                        maCommitted = true;
+                    } catch (err) {
+                        if (!failedErr) { failedStage = 'akses anggota (member_assignments)'; failedErr = err; }
+                        console.warn('Gagal sinkron tahap member_assignments:', err);
+                    }
+                }
 
-                const remaining = countPendingSyncOps();
-                updateCloudStatusUI(remaining > 0 ? `${remaining} menunggu sync` : 'Cloud Tersinkron', remaining > 0 ? 'syncing' : 'synced');
-                if (showToastMsg) showToast('Semua perubahan berhasil disinkronkan ke server!', 'success');
-                if (remaining > 0 && navigator.onLine !== false) scheduleCloudSync();
-            } catch (err) {
-                console.warn('Gagal sinkron ke Cloud:', err);
-                updateCloudStatusUI(navigator.onLine === false ? 'Offline — antrean tersimpan' : 'Gagal sync — akan dicoba ulang', 'offline');
-                if (showToastMsg) showToast(`Gagal sync: ${mapFirebaseAuthError(err)}`, 'error');
+                // Tahap 3: Catatan laporan (updateDoc agar map lama benar-benar terhapus)
+                if (hasNotesWork) {
+                    try {
+                        const wsRef = fsModRef.doc(cloudDb, 'workspaces', wsId);
+                        if (sentResetNotes) {
+                            try {
+                                await fsModRef.updateDoc(wsRef, { reportNotes: {}, updatedAt: nowTs });
+                            } catch (uErr) {
+                                if (uErr && String(uErr.code || '').includes('not-found')) {
+                                    await fsModRef.setDoc(wsRef, { ownerUid: wsId, reportNotes: {}, updatedAt: nowTs }, { merge: true });
+                                } else {
+                                    throw uErr;
+                                }
+                            }
+                        } else {
+                            const args = [];
+                            sentDirtyNotes.forEach(k => {
+                                if (reportNotes[k]) {
+                                    args.push(new fsModRef.FieldPath('reportNotes', k), reportNotes[k]);
+                                } else {
+                                    args.push(new fsModRef.FieldPath('reportNotes', k), fsModRef.deleteField());
+                                }
+                            });
+                            sentDeletedNotes.forEach(k => {
+                                args.push(new fsModRef.FieldPath('reportNotes', k), fsModRef.deleteField());
+                            });
+                            args.push(new fsModRef.FieldPath('updatedAt'), nowTs);
+                            try {
+                                await fsModRef.updateDoc(wsRef, ...args);
+                            } catch (uErr) {
+                                if (uErr && String(uErr.code || '').includes('not-found')) {
+                                    const patch = {};
+                                    sentDirtyNotes.forEach(k => { if (reportNotes[k]) patch[k] = reportNotes[k]; });
+                                    await fsModRef.setDoc(wsRef, { ownerUid: wsId, reportNotes: patch, updatedAt: nowTs }, { merge: true });
+                                } else {
+                                    throw uErr;
+                                }
+                            }
+                        }
+                        notesCommitted = true;
+                    } catch (err) {
+                        if (!failedErr) { failedStage = 'catatan laporan (reportNotes)'; failedErr = err; }
+                        console.warn('Gagal sinkron tahap reportNotes:', err);
+                    }
+                }
+
+                // Bersihkan hanya operasi dari tahap yang berhasil committed
+                if (wsCommitted) {
+                    if (sentMeta) syncQueue.metaDirty = false;
+                    Object.keys(sentUpserts).forEach(col => {
+                        sentUpserts[col].forEach(id => {
+                            if (col === 'projects' && !maCommitted && maProjectIds.has(id)) return;
+                            delete syncQueue.upserts[col][id];
+                        });
+                    });
+                    Object.keys(sentDeletes).forEach(col => {
+                        if (col === 'member_assignments') return;
+                        sentDeletes[col].forEach(id => { delete syncQueue.deletes[col][id]; });
+                    });
+                }
+                if (maCommitted && sentDeletes.member_assignments) {
+                    sentDeletes.member_assignments.forEach(id => { delete syncQueue.deletes.member_assignments[id]; });
+                }
+                if (notesCommitted) {
+                    if (sentResetNotes) syncQueue.resetReportNotes = false;
+                    sentDirtyNotes.forEach(k => delete syncQueue.dirtyReportNoteKeys[k]);
+                    sentDeletedNotes.forEach(k => delete syncQueue.deletedReportNoteKeys[k]);
+                }
+
+                if (failedErr) {
+                    const friendly = mapFirebaseAuthError(failedErr);
+                    lastSyncErrorInfo = `Tertahan di [${failedStage}]: ${friendly}`;
+                    persistSyncQueue();
+                    updateCloudStatusUI('Gagal sync — cek Rules', 'offline');
+                    if (showToastMsg) showToast(`Gagal sync [${failedStage}]: ${friendly}`, 'error');
+                } else {
+                    lastSyncErrorInfo = '';
+                    persistSyncQueue();
+                    const remaining = countPendingSyncOps();
+                    updateCloudStatusUI(remaining > 0 ? `${remaining} menunggu sync` : 'Cloud Tersinkron', remaining > 0 ? 'syncing' : 'synced');
+                    if (showToastMsg) showToast('Semua perubahan berhasil disinkronkan ke server!', 'success');
+                    if (remaining > 0 && navigator.onLine !== false) scheduleCloudSync();
+                }
             } finally {
                 isSyncingCloud = false;
                 updateOfflineBanner();
@@ -4229,13 +4380,11 @@
             submitBtn.disabled = true;
 
             try {
-                // Tunggu Firebase selesai dimuat bila sedang online (cegah race condition salah jatuh ke mode lokal!)
                 if (navigator.onLine !== false && getActiveCloudConfig() && (!cloudReady || !cloudAuth || !authModRef || !fsModRef)) {
                     submitBtn.innerHTML = `<span>Menghubungkan ke server...</span>`;
                     await initCloudDatabase();
                 }
 
-                // Cabang Mode Offline / Cloud gagal dimuat
                 if (navigator.onLine === false || !cloudReady || !cloudAuth || !authModRef || !fsModRef) {
                     if (authRole === 'member') {
                         const found = localMemberDir.find(m => normalizeEmail(m.email) === email);
@@ -4296,7 +4445,6 @@
                     return;
                 }
 
-                // Cabang Cloud Firebase
                 submitBtn.innerHTML = `<span>Memproses...</span>`;
                 if (authMode === 'register' && authRole !== 'member') {
                     if (!name) {
@@ -4315,7 +4463,6 @@
                         updatedAt: new Date().toISOString()
                     };
                     await fsModRef.setDoc(fsModRef.doc(cloudDb, 'users', uidStr), profileDoc);
-                    // Inisialisasi dokumen workspace kosong tanpa menimpa data apapun
                     await fsModRef.setDoc(fsModRef.doc(cloudDb, 'workspaces', uidStr), {
                         ownerUid: uidStr,
                         ownerEmail: email,
@@ -4394,12 +4541,13 @@
         function completeLogin(session) {
             stopCloudListeners();
             cloudSessionExpired = false;
+            lastSyncErrorInfo = '';
+            hasAttemptedInitMeta = false;
             currentSession = session;
             safeWriteJson(KEYS.session, session);
 
             const scopeId = getStorageScopeId(session);
             loadWorkspaceData(scopeId);
-            // Muat juga data dari IndexedDB secara asinkron bila localStorage sempat kosong
             hydrateScopedFromIdbIfEmpty(scopeId).then(restored => {
                 if (restored && currentSession && getStorageScopeId(currentSession) === scopeId) {
                     loadWorkspaceData(scopeId);
@@ -4463,7 +4611,6 @@
                 try { await authModRef.signOut(cloudAuth); } catch (e) {}
             }
 
-            // Kosongkan total state memori agar tidak pernah terbaca oleh akun berikutnya
             currentSession = null;
             cloudSessionExpired = false;
             safeRemoveKey(KEYS.session);
@@ -4515,7 +4662,6 @@
 
         // --- NAVIGASI TAB ---
         function switchTab(tab) {
-            // Simpan otomatis catatan laporan yang tertunda sebelum pindah tab
             if (activeTab === 'reports' && tab !== 'reports' && reportNoteDirtyKey) {
                 saveReportNote(false);
             }
@@ -4676,7 +4822,6 @@
             badge.textContent = sum.net >= 0 ? 'Positif' : 'Minus';
             badge.className = `${sum.net >= 0 ? 'jk-badge-green' : 'jk-badge-danger'} px-3 py-1 rounded-full text-[11px] font-bold`;
 
-            // Urutkan jadwal mendatang secara presisi (tanggal + jam; projek tanpa tanggal ditaruh di bawah / dikecualikan)
             const upcoming = projects
                 .filter(p => p.date && !isDatePast(p.date))
                 .sort((a, b) => `${a.date} ${normalizeTimeStr(a.time)}`.localeCompare(`${b.date} ${normalizeTimeStr(b.time)}`))
@@ -5345,7 +5490,6 @@
 
             if (matched) {
                 const isDifferentPerson = prevAuto !== trimmedLower;
-                // Perbarui email & memberUid otomatis saat berpindah ke orang berbeda!
                 if (isDifferentPerson || !row.email) {
                     row.email = matched.email || '';
                     row.memberUid = matched.memberUid || '';
@@ -5381,7 +5525,6 @@
                     }
                 }
             } else {
-                // Jika nama diubah menjadi orang baru / tidak cocok, bersihkan email/memberUid bekas autofill orang sebelumnya!
                 if (row._autoFrom && row._autoFrom !== trimmedLower) {
                     if (row.email && normalizeEmail(row.email) === normalizeEmail(row._autoEmail)) {
                         row.email = '';
@@ -5883,7 +6026,6 @@
                 : `Hapus akun lokal "${m.name}"?`;
 
             openConfirmModal('Hapus Akun Anggota', msg, () => {
-                // Cabut seluruh member_assignments terkait dan lepaskan tautan memberUid di projek
                 if (isCloud) {
                     projects.forEach(p => {
                         let changed = false;
@@ -5992,7 +6134,6 @@
                     if (feeEl && matched.fee > 0 && !parseRibuan(feeEl.value)) feeEl.value = formatMoneyInputValue(matched.fee);
                 }
             } else if (lower !== taOriginalName && emailEl && normalizeEmail(emailEl.value) === taOriginalEmail) {
-                // Bersihkan email lama jika Owner mengetik nama baru yang berbeda
                 emailEl.value = '';
             }
         }
@@ -6013,7 +6154,6 @@
             const nm = document.getElementById('ta-name').value.trim();
             const rl = document.getElementById('ta-role').value.trim();
             let em = normalizeEmail(document.getElementById('ta-email').value);
-            // Cegah email lama nyangkut bila Owner mengganti nama ke orang lain tanpa menghapus email
             if (nm.toLowerCase() !== taOriginalName && em === taOriginalEmail) {
                 const reMatch = resolveContactByName(nm);
                 em = reMatch ? reMatch.email : '';
@@ -6387,7 +6527,6 @@
         }
 
         function handleReportPeriodChange() {
-            // Flush catatan bulan sebelumnya jika masih tertunda sebelum berganti bulan
             if (reportNoteDirtyKey) saveReportNote(false);
             renderReports();
         }
@@ -6471,7 +6610,6 @@
 
             document.getElementById('rep-items-heading').textContent = `Rincian Transaksi ${MONTH_NAMES[m]} ${y}`;
 
-            // Susun rincian projek, pemasukan lain, BIAYA TIM, dan pengeluaran
             const items = [];
             sum.mProj.forEach(p => {
                 const included = !realizedOnly || p.status === 'Selesai';
@@ -6527,7 +6665,6 @@
                 `).join('');
             }
 
-            // Grafik batang SVG tahunan + label angka + klik/tap bulan
             const monthly = SHORT_MONTHS.map((label, idx) => ({ idx, label, ...calcMonthSummary(y, idx, realizedOnly) }));
             const maxAbs = Math.max(1, ...monthly.map(d => Math.abs(d.net)));
             const w = 640, h = 210, padX = 24, baseLine = 122, maxBar = 72;
@@ -6810,7 +6947,6 @@
             const title = document.getElementById('proj-title').value.trim();
             const date = document.getElementById('proj-date').value;
             if (!title || !date) return showToast('Isi nama projek & tanggal dulu.', 'warn');
-            // Filter baris tim yang kosong agar tidak menghasilkan teks "Tim: : Rp0"
             const validTeam = modalFreelancerRows.filter(f => f && String(f.name || '').trim());
             const draft = {
                 title,
@@ -7036,7 +7172,6 @@
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const data = await res.json();
 
-                // Cek race condition: jika projek sudah dihapus selama request berjalan, hapus ulang event GCal yang baru dibuat!
                 const liveProj = projects.find(x => x.id === proj.id);
                 if (!liveProj) {
                     if (wasCreate && data && data.id) {
@@ -7335,7 +7470,6 @@
                     scheduleCloudSync();
                 } else {
                     const oldEmail = normalizeEmail(currentSession.email);
-                    // Validasi email duplikat di mode lokal
                     if (newEmail !== oldEmail) {
                         const clashUser = localUsers.some(u => normalizeEmail(u.email) === newEmail && normalizeEmail(u.email) !== oldEmail);
                         const clashMem = isOwnerRole() && members.some(m => normalizeEmail(m.email) === newEmail);
@@ -7406,14 +7540,12 @@
                         throw new Error('Struktur JSON tidak valid');
                     }
 
-                    // Bersihkan member_assignments lama untuk projek yang tidak ada / berubah setelah restore
                     const prevProjects = [...projects];
                     const nextProjects = Array.isArray(parsed.projects) ? parsed.projects.map(sanitizeProject).filter(Boolean) : [];
                     const nextIncomes = Array.isArray(parsed.incomes) ? parsed.incomes.map(sanitizeIncome).filter(Boolean) : [];
                     const nextExpenses = Array.isArray(parsed.expenses) ? parsed.expenses.map(sanitizeExpense).filter(Boolean) : [];
                     const nextFreelancers = Array.isArray(parsed.freelancers) ? parsed.freelancers.map(sanitizeFreelancer).filter(Boolean) : [];
 
-                    // Tandai penghapusan di cloud untuk item lama yang hilang
                     const nextProjIds = new Set(nextProjects.map(p => p.id));
                     prevProjects.forEach(p => {
                         if (!nextProjIds.has(p.id)) {
@@ -7501,7 +7633,6 @@
                     saveReportNotesState();
                     safeWriteJson(scopedKey(KEYS.sentReminders), sentReminders);
 
-                    // Reset eksplisit seluruh map reportNotes di Firestore via updateDoc
                     markReportNotesFullReset();
                     flushSyncQueueToCloud(false);
                     markTabsDirty();
