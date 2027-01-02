@@ -571,62 +571,50 @@
                 </div>
 
                 <!-- Panel Kelola Akun Anggota + Kode Studio Multi-Owner (Khusus Owner) -->
-                <div id="owner-members-panel" class="jk-card rounded-3xl p-4 sm:p-5 space-y-3">
-                    <div class="flex flex-wrap items-start justify-between gap-2">
-                        <div class="min-w-0">
-                            <h3 class="text-sm font-extrabold jk-text-strong flex items-center gap-1.5">
-                                <span class="jk-text-accent">Kelola Akun Anggota (Khusus Owner)</span>
-                            </h3>
-                            <p class="text-[11px] jk-text-muted mt-0.5">Anggota hanya melihat jadwal &amp; fee tugasnya sendiri. Pemasukan, pengeluaran &amp; invoice tiap Anggota bersifat <strong>privat penuh</strong>.</p>
-                        </div>
-                        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-                            <span id="owner-pending-count-badge" class="hidden jk-badge-warn px-2.5 py-1 rounded-full text-[10px] font-bold">0 menunggu</span>
-                            <span id="owner-cloud-status-badge" class="jk-badge-warn px-2.5 py-1 rounded-full text-[10px] font-bold">Lokal</span>
-                            <span id="owner-members-count" class="jk-badge-toska px-2.5 py-1 rounded-full text-[10.5px] font-bold">0 akun</span>
-                        </div>
+            <div id="owner-members-panel" class="jk-card rounded-3xl p-4 sm:p-5 space-y-3">
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                    <div class="min-w-0">
+                        <h3 class="text-sm font-extrabold jk-text-strong flex items-center gap-1.5">
+                            <span class="jk-text-accent">Kelola Akun Anggota (Khusus Owner)</span>
+                        </h3>
+                        <p class="text-[11px] jk-text-muted mt-0.5">Anggota hanya melihat jadwal &amp; fee tugasnya sendiri. Pemasukan, pengeluaran &amp; invoice tiap Anggota bersifat <strong>privat penuh</strong>.</p>
                     </div>
-
-                    <div id="owner-studio-code-box" class="jk-studio-box rounded-2xl p-3.5 space-y-2.5">
-                        <div class="flex flex-wrap items-start justify-between gap-2">
-                            <div class="min-w-0 flex-1">
-                                <p class="text-xs font-extrabold jk-text-strong">Kode Studio (Multi-Owner)</p>
-                                <p class="text-[10.5px] jk-text-muted mt-0.5 leading-relaxed">Bagikan kode ini ke Anggota yang <strong>sudah punya akun</strong> di Owner lain — langsung muncul di daftar bawah agar Anda tinggal klik <strong>Setujui</strong>.</p>
-                            </div>
-                            <span id="owner-studio-code-chip" class="jk-code-chip px-3 py-1.5 rounded-xl text-xs font-extrabold shrink-0 select-none">----</span>
-                        </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            <div>
-                                <label for="owner-studio-name-input" class="block text-[10px] font-semibold jk-text-soft mb-1">Nama Studio / Vendor Anda</label>
-                                <input id="owner-studio-name-input" type="text" placeholder="Contoh: Raka Photography" class="jk-input w-full px-3 py-2 rounded-xl text-xs font-semibold">
-                            </div>
-                            <div class="flex flex-wrap items-end gap-1.5">
-                                <button type="button" onclick="saveOwnerStudioSettings()" class="jk-btn-primary px-3 py-2 rounded-xl text-[11px] font-bold cursor-pointer">Simpan</button>
-                                <button type="button" onclick="copyOwnerStudioCode()" class="jk-btn-secondary px-3 py-2 rounded-xl text-[11px] font-bold cursor-pointer">Salin</button>
-                                <button type="button" onclick="shareOwnerStudioCodeWa()" class="jk-btn-secondary px-3 py-2 rounded-xl text-[11px] font-bold cursor-pointer">WA</button>
-                                <button type="button" onclick="regenerateOwnerStudioCode()" class="jk-icon-btn px-3 py-2 rounded-xl text-[11px] font-bold cursor-pointer" title="Acak ulang kode baru (anggota lama tetap aman)">Acak</button>
-                            </div>
-                        </div>
-                        <div class="pt-0.5 space-y-1">
-                            <label for="owner-studio-join-mode" class="block text-[10px] font-semibold jk-text-soft">Mode Masuk Kode Studio</label>
-                            <select id="owner-studio-join-mode" onchange="saveOwnerStudioSettings(true)" class="jk-input w-full px-3 py-2 rounded-xl text-[11px] font-semibold cursor-pointer">
-                                <option value="instant_verify">Langsung Aktif + Tombol &ldquo;Setujui&rdquo; (Bawaan &mdash; langsung bisa terima jadwal &amp; menunggu konfirmasi Owner)</option>
-                                <option value="require_approval">Tahan Dulu &mdash; Wajib &ldquo;Setujui&rdquo; Sebelum Aktif</option>
-                                <option value="instant">Langsung Aktif Otomatis (tanpa tombol verifikasi)</option>
-                            </select>
-                        </div>
+                    <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                        <span id="owner-pending-count-badge" class="hidden jk-badge-warn px-2.5 py-1 rounded-full text-[10px] font-bold">0 menunggu</span>
+                        <span id="owner-cloud-status-badge" class="jk-badge-warn px-2.5 py-1 rounded-full text-[10px] font-bold">Lokal</span>
+                        <span id="owner-members-count" class="jk-badge-toska px-2.5 py-1 rounded-full text-[10.5px] font-bold">0 akun</span>
                     </div>
-
-                    <form id="member-create-form" onsubmit="addRegisteredMember(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
-                        <input id="mem-name" type="text" required placeholder="Nama Anggota" class="jk-input px-3 py-2 rounded-xl text-xs">
-                        <input id="mem-role" type="text" placeholder="Peran (mis. Editor)" class="jk-input px-3 py-2 rounded-xl text-xs">
-                        <input id="mem-email" type="email" required placeholder="Email Login" class="jk-input px-3 py-2 rounded-xl text-xs">
-                        <input id="mem-password" type="password" required minlength="6" placeholder="Password Awal (min 6)" class="jk-input px-3 py-2 rounded-xl text-xs">
-                        <button type="submit" id="mem-create-btn" class="jk-btn-primary px-3 py-2 rounded-xl text-xs font-bold cursor-pointer">+ Buat Anggota</button>
-                    </form>
-
-                    <div id="owner-members-list" class="space-y-2"></div>
                 </div>
 
+                <div id="owner-studio-code-box" class="jk-studio-box rounded-2xl p-3.5 space-y-2.5">
+                    <div class="flex flex-wrap items-start justify-between gap-2">
+                        <div class="min-w-0 flex-1">
+                            <p class="text-xs font-extrabold jk-text-strong">Kode Studio (Multi-Owner)</p>
+                            <p class="text-[10.5px] jk-text-muted mt-0.5 leading-relaxed">Bagikan kode ini ke Anggota yang <strong>sudah punya akun</strong> di Owner lain — langsung muncul di daftar bawah agar Anda tinggal klik <strong>Setujui</strong>.</p>
+                        </div>
+                        <span id="owner-studio-code-chip" class="jk-code-chip px-3 py-1.5 rounded-xl text-xs font-extrabold shrink-0 select-none">----</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div>
+                            <label for="owner-studio-name-input" class="block text-[10px] font-semibold jk-text-soft mb-1">Nama Studio / Vendor Anda</label>
+                            <input id="owner-studio-name-input" type="text" placeholder="Contoh: Raka Photography" class="jk-input w-full px-3 py-2 rounded-xl text-xs font-semibold">
+                        </div>
+                        <div class="flex flex-wrap items-end gap-1.5">
+                            <button type="button" onclick="saveOwnerStudioSettings()" class="jk-btn-primary px-3 py-2 rounded-xl text-[11px] font-bold cursor-pointer">Simpan</button>
+                            <button type="button" onclick="copyOwnerStudioCode()" class="jk-btn-secondary px-3 py-2 rounded-xl text-[11px] font-bold cursor-pointer">Salin</button>
+                            <button type="button" onclick="shareOwnerStudioCodeWa()" class="jk-btn-secondary px-3 py-2 rounded-xl text-[11px] font-bold cursor-pointer">WA</button>
+                            <button type="button" onclick="regenerateOwnerStudioCode()" class="jk-icon-btn px-3 py-2 rounded-xl text-[11px] font-bold cursor-pointer" title="Acak ulang kode baru (anggota lama tetap aman)">Acak</button>
+                        </div>
+                    </div>
+                    <div class="pt-0.5 space-y-1">
+                        <label for="owner-studio-join-mode" class="block text-[10px] font-semibold jk-text-soft">Mode Masuk Kode Studio</label>
+                        <select id="owner-studio-join-mode" onchange="saveOwnerStudioSettings(true)" class="jk-input w-full px-3 py-2 rounded-xl text-[11px] font-semibold cursor-pointer">
+                            <option value="instant_verify">Langsung Aktif + Tombol &ldquo;Setujui&rdquo; (Bawaan &mdash; langsung bisa terima jadwal &amp; menunggu konfirmasi Owner)</option>
+                            <option value="require_approval">Tahan Dulu &mdash; Wajib &ldquo;Setujui&rdquo; Sebelum Aktif</option>
+                            <option value="instant">Langsung Aktif Otomatis (tanpa tombol verifikasi)</option>
+                        </select>
+                    </div>
+                </div>
                 <!-- Panel Studio Terhubung & Gabung Kode Studio (Khusus Anggota Multi-Owner) -->
                 <div id="member-studios-panel" class="hidden jk-card rounded-3xl p-4 sm:p-5 space-y-3">
                     <div class="flex flex-wrap items-start justify-between gap-2">
@@ -643,230 +631,6 @@
                     </form>
 
                     <div id="member-studios-list" class="space-y-2"></div>
-                </div>
-
-                <div class="jk-card rounded-3xl p-4 sm:p-5 space-y-3">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <h3 class="text-sm font-extrabold jk-text-strong">Rincian Fee Tim per Projek</h3>
-                        <div class="flex items-center gap-1.5">
-                            <button type="button" data-tfilter="all" onclick="setTeamFilter('all')" class="team-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer jk-tab-active">Semua</button>
-                            <button type="button" data-tfilter="unpaid" onclick="setTeamFilter('unpaid')" class="team-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer jk-btn-secondary">Belum</button>
-                            <button type="button" data-tfilter="paid" onclick="setTeamFilter('paid')" class="team-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer jk-btn-secondary">Lunas</button>
-                        </div>
-                    </div>
-                    <div id="team-studio-filter-bar" class="hidden flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
-                    <div id="team-assignments-list" class="space-y-2"></div>
-                </div>
-
-                <div id="freelancers-contacts-card" class="jk-card rounded-3xl p-4 sm:p-5 space-y-3">
-                    <div class="flex items-center justify-between gap-2">
-                        <h3 class="text-sm font-extrabold jk-text-strong">Buku Kontak Freelance</h3>
-                        <span id="freelancers-count-badge" class="jk-badge-army px-2.5 py-0.5 rounded-full text-[10px] font-bold">0 kontak</span>
-                    </div>
-                    <div id="freelancers-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
-                </div>
-            </section>
-
-            <!-- ================= TAB: PEMASUKAN PRIVAT ================= -->
-            <section id="tab-incomes" class="hidden tab-section space-y-4 anim-fade-up">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                        <h2 class="text-lg font-black jk-text-strong">Pemasukan Privat</h2>
-                        <p class="text-[11px] jk-text-muted">Hanya terlihat oleh akun Anda sendiri.</p>
-                    </div>
-                    <button type="button" onclick="openIncomeModal()" class="jk-btn-primary px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer">+ Catat Masuk</button>
-                </div>
-                <div class="jk-card rounded-2xl p-3.5 flex items-center justify-between">
-                    <span class="text-xs jk-text-muted font-semibold">Total Pemasukan Privat</span>
-                    <span id="inc-total-val" class="text-base font-black jk-text-green">Rp0</span>
-                </div>
-                <div class="flex flex-wrap items-center gap-2">
-                    <input id="inc-search-input" type="search" oninput="renderIncomes()" placeholder="Cari pemasukan..." class="jk-input flex-1 min-w-[160px] px-3.5 py-2 rounded-xl text-xs">
-                    <select id="inc-cat-filter" onchange="renderIncomes()" class="jk-input px-3 py-2 rounded-xl text-xs cursor-pointer">
-                        <option value="all">Semua Kategori</option>
-                        <option value="Fee Tugas">Fee Tugas</option>
-                        <option value="DP Projek">DP Projek</option>
-                        <option value="Bonus">Bonus</option>
-                        <option value="Lainnya">Lainnya</option>
-                    </select>
-                </div>
-                <div id="incomes-list" class="space-y-2"></div>
-            </section>
-
-            <!-- ================= TAB: PENGELUARAN PRIVAT ================= -->
-            <section id="tab-expenses" class="hidden tab-section space-y-4 anim-fade-up">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                        <h2 class="text-lg font-black jk-text-strong">Pengeluaran Privat</h2>
-                        <p class="text-[11px] jk-text-muted">Hanya terlihat oleh akun Anda sendiri.</p>
-                    </div>
-                    <button type="button" onclick="openExpenseModal()" class="jk-btn-primary px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer">+ Catat Keluar</button>
-                </div>
-                <div class="jk-card rounded-2xl p-3.5 flex items-center justify-between">
-                    <span class="text-xs jk-text-muted font-semibold">Total Pengeluaran Privat</span>
-                    <span id="exp-total-val" class="text-base font-black jk-text-danger">Rp0</span>
-                </div>
-                <div class="flex flex-wrap items-center gap-2">
-                    <input id="exp-search-input" type="search" oninput="renderExpenses()" placeholder="Cari pengeluaran..." class="jk-input flex-1 min-w-[160px] px-3.5 py-2 rounded-xl text-xs">
-                    <select id="exp-cat-filter" onchange="renderExpenses()" class="jk-input px-3 py-2 rounded-xl text-xs cursor-pointer">
-                        <option value="all">Semua Kategori</option>
-                        <option value="Operasional">Operasional</option>
-                        <option value="Alat &amp; Sewa">Alat &amp; Sewa</option>
-                        <option value="Transport">Transport</option>
-                        <option value="Konsumsi">Konsumsi</option>
-                        <option value="Lainnya">Lainnya</option>
-                    </select>
-                </div>
-                <div id="expenses-list" class="space-y-2"></div>
-            </section>
-
-            <!-- ================= TAB: INVOICE PRIVAT ================= -->
-            <section id="tab-invoices" class="hidden tab-section space-y-4 anim-fade-up">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                        <h2 class="text-lg font-black jk-text-strong">Invoice Privat</h2>
-                        <p class="text-[11px] jk-text-muted">Buat tagihan PDF profesional &amp; bagikan ke klien lewat WhatsApp.</p>
-                    </div>
-                    <div class="flex items-center gap-1.5">
-                        <button type="button" onclick="openVendorProfileModal()" class="jk-btn-secondary px-3 py-2 rounded-xl text-[11px] font-bold cursor-pointer">Profil Vendor</button>
-                        <button type="button" onclick="openInvoiceModal()" class="jk-btn-primary px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer">+ Buat Invoice</button>
-                    </div>
-                </div>
-                <div class="flex flex-wrap items-center gap-2">
-                    <input id="inv-search-input" type="search" oninput="renderInvoices()" placeholder="Cari nomor invoice atau klien..." class="jk-input flex-1 min-w-[160px] px-3.5 py-2 rounded-xl text-xs">
-                    <select id="inv-status-filter" onchange="renderInvoices()" class="jk-input px-3 py-2 rounded-xl text-xs cursor-pointer">
-                        <option value="all">Semua Status</option>
-                        <option value="Belum Lunas">Belum Lunas</option>
-                        <option value="Lunas">Lunas</option>
-                    </select>
-                </div>
-                <div id="invoices-list" class="space-y-2.5"></div>
-            </section>
-
-            <!-- ================= TAB: LAPORAN ================= -->
-            <section id="tab-reports" class="hidden tab-section space-y-4 anim-fade-up">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                        <h2 class="text-lg font-black jk-text-strong">Laporan Keuangan</h2>
-                        <p class="text-[11px] jk-text-muted">Gabungan Projek/Fee Tugas + Pemasukan Privat &minus; Pengeluaran Privat.</p>
-                    </div>
-                    <input id="report-month-picker" type="month" onchange="renderReports()" class="jk-input px-3 py-2 rounded-xl text-xs font-bold cursor-pointer">
-                </div>
-
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                    <div class="jk-card rounded-2xl p-3">
-                        <p class="text-[10px] jk-text-muted font-semibold">Projek / Tugas</p>
-                        <p id="rep-proj-val" class="text-sm font-black jk-text-accent mt-0.5 truncate">Rp0</p>
-                    </div>
-                    <div class="jk-card rounded-2xl p-3">
-                        <p class="text-[10px] jk-text-muted font-semibold">Masuk Privat</p>
-                        <p id="rep-inc-val" class="text-sm font-black jk-text-green mt-0.5 truncate">Rp0</p>
-                    </div>
-                    <div class="jk-card rounded-2xl p-3">
-                        <p class="text-[10px] jk-text-muted font-semibold">Keluar Privat</p>
-                        <p id="rep-exp-val" class="text-sm font-black jk-text-danger mt-0.5 truncate">Rp0</p>
-                    </div>
-                    <div class="jk-card rounded-2xl p-3">
-                        <p class="text-[10px] jk-text-muted font-semibold">Saldo Bersih</p>
-                        <p id="rep-net-val" class="text-sm font-black jk-text-strong mt-0.5 truncate">Rp0</p>
-                    </div>
-                </div>
-
-                <div class="jk-card rounded-3xl p-4 space-y-3">
-                    <div class="flex items-center justify-between">
-                        <h3 class="text-sm font-extrabold jk-text-strong">Grafik Tahun <span id="rep-year-label">-</span></h3>
-                        <span class="text-[10px] jk-text-muted">Hijau = Total Masuk &bull; Merah = Keluar</span>
-                    </div>
-                    <div id="rep-year-chart" class="grid grid-cols-12 gap-1 items-end h-32 pt-3"></div>
-                </div>
-
-                <div class="jk-card rounded-3xl p-4 sm:p-5 space-y-3">
-                    <h3 class="text-sm font-extrabold jk-text-strong">Rincian Transaksi Bulan Ini</h3>
-                    <div id="rep-tx-list" class="space-y-1.5"></div>
-                </div>
-
-                <div class="jk-card rounded-3xl p-4 sm:p-5 space-y-2">
-                    <label for="rep-notes-input" class="text-sm font-extrabold jk-text-strong block">Catatan Laporan Bulan Ini (Privat)</label>
-                    <textarea id="rep-notes-input" rows="3" placeholder="Tulis target, evaluasi, atau pengingat keuangan bulan ini..." class="jk-input w-full px-3.5 py-2.5 rounded-xl text-xs resize-none"></textarea>
-                    <div class="flex justify-end">
-                        <button type="button" onclick="saveCurrentReportNote()" class="jk-btn-primary px-4 py-2 rounded-xl text-xs font-bold cursor-pointer">Simpan Catatan</button>
-                    </div>
-                </div>
-            </section>
-        </main>
-
-        <nav class="md:hidden jk-bottom-nav fixed bottom-0 inset-x-0 z-40">
-            <div class="grid grid-cols-7 px-1 py-1.5 text-center">
-                <button type="button" data-nav="dashboard" onclick="switchTab('dashboard')" class="nav-btn-mobile flex flex-col items-center justify-center py-1 rounded-xl text-[9.5px] font-bold cursor-pointer jk-text-accent">Home</button>
-                <button type="button" data-nav="projects" onclick="switchTab('projects')" class="nav-btn-mobile flex flex-col items-center justify-center py-1 rounded-xl text-[9.5px] font-bold cursor-pointer jk-text-muted">Projek</button>
-                <button type="button" data-nav="team" onclick="switchTab('team')" class="nav-btn-mobile flex flex-col items-center justify-center py-1 rounded-xl text-[9.5px] font-bold cursor-pointer jk-text-muted relative">Tim<span class="nav-unread-dot hidden jk-dot-unread absolute top-0.5 right-1"></span></button>
-                <button type="button" data-nav="incomes" onclick="switchTab('incomes')" class="nav-btn-mobile flex flex-col items-center justify-center py-1 rounded-xl text-[9.5px] font-bold cursor-pointer jk-text-muted">Masuk</button>
-                <button type="button" data-nav="expenses" onclick="switchTab('expenses')" class="nav-btn-mobile flex flex-col items-center justify-center py-1 rounded-xl text-[9.5px] font-bold cursor-pointer jk-text-muted">Keluar</button>
-                <button type="button" data-nav="invoices" onclick="switchTab('invoices')" class="nav-btn-mobile flex flex-col items-center justify-center py-1 rounded-xl text-[9.5px] font-bold cursor-pointer jk-text-muted">Invoice</button>
-                <button type="button" data-nav="reports" onclick="switchTab('reports')" class="nav-btn-mobile flex flex-col items-center justify-center py-1 rounded-xl text-[9.5px] font-bold cursor-pointer jk-text-muted">Laporan</button>
-            </div>
-        </nav>
-    </div>
-
-    <!-- ========================================== -->
-    <!-- KUMPULAN MODAL                             -->
-    <!-- ========================================== -->
-
-    <!-- MODAL: TAMBAH / EDIT PROJEK -->
-    <div id="project-modal" class="hidden fixed inset-0 z-[60] jk-modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="handleBackdropClick(event, 'project-modal')">
-        <div class="jk-modal-panel w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto p-5 space-y-3 anim-fade-up">
-            <div class="flex items-center justify-between">
-                <h3 id="proj-modal-title" class="text-base font-extrabold jk-text-strong">Tambah Projek</h3>
-                <button type="button" onclick="closeModal('project-modal')" class="jk-icon-btn w-8 h-8 rounded-xl flex items-center justify-center cursor-pointer font-bold">&times;</button>
-            </div>
-            <form id="project-form" onsubmit="saveProjectForm(event)" class="space-y-3">
-                <input type="hidden" id="proj-id">
-                <div>
-                    <label for="proj-title" class="block text-[11px] font-semibold jk-text-soft mb-1">Judul Projek *</label>
-                    <input id="proj-title" type="text" required placeholder="Contoh: Wedding Aisyah &amp; Raka" class="jk-input w-full px-3.5 py-2 rounded-xl text-xs">
-                </div>
-                <div class="grid grid-cols-2 gap-2.5">
-                    <div>
-                        <label for="proj-date" class="block text-[11px] font-semibold jk-text-soft mb-1">Tanggal *</label>
-                        <input id="proj-date" type="date" required class="jk-input w-full px-3 py-2 rounded-xl text-xs">
-                    </div>
-                    <div>
-                        <label for="proj-time" class="block text-[11px] font-semibold jk-text-soft mb-1">Jam</label>
-                        <input id="proj-time" type="time" value="09:00" class="jk-input w-full px-3 py-2 rounded-xl text-xs">
-                    </div>
-                </div>
-                <div class="grid grid-cols-2 gap-2.5">
-                    <div>
-                        <label for="proj-client" class="block text-[11px] font-semibold jk-text-soft mb-1">Nama Klien</label>
-                        <input id="proj-client" type="text" placeholder="Nama klien" class="jk-input w-full px-3 py-2 rounded-xl text-xs">
-                    </div>
-                    <div>
-                        <label for="proj-location" class="block text-[11px] font-semibold jk-text-soft mb-1">Lokasi</label>
-                        <input id="proj-location" type="text" placeholder="Gedung / Alamat" class="jk-input w-full px-3 py-2 rounded-xl text-xs">
-                    </div>
-                </div>
-                <div class="grid grid-cols-2 gap-2.5">
-                    <div>
-                        <label for="proj-fee" class="block text-[11px] font-semibold jk-text-soft mb-1">Nilai Projek (Rp)</label>
-                        <input id="proj-fee" type="number" min="0" step="1000" value="0" class="jk-input w-full px-3 py-2 rounded-xl text-xs">
-                    </div>
-                    <div>
-                        <label for="proj-status" class="block text-[11px] font-semibold jk-text-soft mb-1">Status</label>
-                        <select id="proj-status" class="jk-input w-full px-3 py-2 rounded-xl text-xs cursor-pointer">
-                            <option value="Terjadwal">Terjadwal</option>
-                            <option value="Proses">Proses</option>
-                            <option value="Selesai">Selesai</option>
-                        </select>
-                    </div>
-                </div>
-                <div>
-                    <label for="proj-reminder" class="block text-[11px] font-semibold jk-text-soft mb-1">Pengingat Jadwal (untuk Google Calendar / Notifikasi)</label>
-                    <select id="proj-reminder" class="jk-input w-full px-3 py-2 rounded-xl text-xs cursor-pointer">
-                        <option value="1440">H-1 (1 hari sebelum)</option>
-                        <option value="2880">H-2 (2 hari sebelum)</option>
-                        <option value="60">1 jam sebelum</option>
-                        <option value="0">Saat acara mulai</option>
-                    </select>
                 </div>
                 <div>
                     <label for="proj-notes" class="block text-[11px] font-semibold jk-text-soft mb-1">Catatan</label>
