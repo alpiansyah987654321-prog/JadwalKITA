@@ -181,6 +181,60 @@
         .jk-badge-warn { background: var(--warn-soft); color: var(--warn); border: 1px solid rgba(251, 191, 36, 0.3); }
         .jk-badge-danger { background: var(--danger-soft); color: var(--danger); border: 1px solid rgba(248, 113, 113, 0.3); }
 
+        /* Toast notifikasi solid (tidak tembus pandang agar teks di belakangnya tidak terlihat menumpuk) */
+        .jk-toast {
+            background: #1b281d;
+            color: #edf6ee;
+            border: 1px solid #3c5940;
+            box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55);
+        }
+        .jk-toast-success {
+            background: #142c1d;
+            color: #bbf7d0;
+            border-color: #22c55e;
+        }
+        .jk-toast-error {
+            background: #2f1417;
+            color: #fecaca;
+            border-color: #ef4444;
+        }
+        .jk-toast-info {
+            background: #132928;
+            color: #99f6e4;
+            border-color: #2dd4bf;
+        }
+        .jk-toast-warn {
+            background: #2e2311;
+            color: #fde68a;
+            border-color: #f59e0b;
+        }
+        [data-theme="light"] .jk-toast {
+            background: #f8fbf7;
+            color: #172719;
+            border-color: #9cb49a;
+            box-shadow: 0 14px 32px rgba(23, 39, 25, 0.22);
+        }
+        [data-theme="light"] .jk-toast-success {
+            background: #ecfdf3;
+            color: #14532d;
+            border-color: #16a34a;
+        }
+        [data-theme="light"] .jk-toast-error {
+            background: #fef2f2;
+            color: #7f1d1d;
+            border-color: #dc2626;
+        }
+        [data-theme="light"] .jk-toast-info {
+            background: #f0fdfa;
+            color: #134e4a;
+            border-color: #0d9488;
+        }
+        [data-theme="light"] .jk-toast-warn {
+            background: #fffbeb;
+            color: #78350f;
+            border-color: #d97706;
+        }
+
         .jk-modal-backdrop {
             background: rgba(8, 14, 9, 0.72);
             backdrop-filter: blur(5px);
@@ -1322,6 +1376,8 @@
                     </div>
                 </div>
                 <form id="profile-edit-form" onsubmit="saveProfileEdit(event)" class="hidden pt-3 border-t border-[var(--border)] space-y-2.5">
+                    <!-- Pesan status / error ramah langsung di dalam form profil -->
+                    <div id="profile-edit-status" class="hidden px-3 py-2.5 rounded-xl text-[11px] font-semibold leading-relaxed" role="alert"></div>
                     <div>
                         <label for="profile-edit-name" class="block text-[10.5px] font-semibold jk-text-soft mb-1">Nama Lengkap</label>
                         <input id="profile-edit-name" type="text" required class="jk-input w-full px-3 py-2 rounded-xl text-xs">
@@ -1333,15 +1389,29 @@
                     <div>
                         <label for="profile-edit-password" class="block text-[10.5px] font-semibold jk-text-soft mb-1">Password Baru (opsional, min. 6 karakter)</label>
                         <div class="relative">
-                            <input id="profile-edit-password" type="password" minlength="6" placeholder="Kosongkan jika tidak mengganti" class="jk-input w-full pl-3 pr-10 py-2 rounded-xl text-xs">
+                            <input id="profile-edit-password" type="password" minlength="6" oninput="handleProfileNewPassInput()" placeholder="Kosongkan jika tidak mengganti" autocomplete="new-password" class="jk-input w-full pl-3 pr-10 py-2 rounded-xl text-xs">
                             <button type="button" id="profile-edit-password-eye" onclick="togglePasswordVisibility('profile-edit-password', this)" class="pw-eye-btn absolute right-0.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg transition cursor-pointer" title="Lihat password" aria-pressed="false">
                                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>
                             </button>
                         </div>
                     </div>
+                    <!-- Muncul otomatis saat mengganti password pada akun Firebase untuk re-autentikasi tanpa keluar -->
+                    <div id="profile-current-password-wrap" class="hidden space-y-1.5 jk-card rounded-xl p-2.5">
+                        <label for="profile-edit-current-password" class="block text-[10.5px] font-semibold jk-text-soft">Password Lama (verifikasi keamanan Firebase)</label>
+                        <div class="relative">
+                            <input id="profile-edit-current-password" type="password" placeholder="Masukkan password lama Anda" autocomplete="current-password" class="jk-input w-full pl-3 pr-10 py-2 rounded-xl text-xs">
+                            <button type="button" id="profile-edit-current-password-eye" onclick="togglePasswordVisibility('profile-edit-current-password', this)" class="pw-eye-btn absolute right-0.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg transition cursor-pointer" title="Lihat password lama" aria-pressed="false">
+                                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>
+                            </button>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-1.5 pt-0.5">
+                            <span class="text-[10px] jk-text-muted">Diperlukan agar tidak perlu keluar &amp; masuk ulang.</span>
+                            <button type="button" id="profile-reset-email-btn" onclick="sendProfileResetPasswordEmail()" class="text-[10.5px] font-bold jk-text-accent hover:underline cursor-pointer">Kirim link reset ke email</button>
+                        </div>
+                    </div>
                     <div class="flex items-center gap-2 pt-1">
                         <button type="button" onclick="toggleProfileEdit(false)" class="jk-btn-secondary flex-1 py-2 rounded-xl text-xs font-bold cursor-pointer">Batal</button>
-                        <button type="submit" class="jk-btn-primary flex-1 py-2 rounded-xl text-xs font-bold cursor-pointer">Simpan Profil</button>
+                        <button type="submit" id="profile-edit-submit-btn" class="jk-btn-primary flex-1 py-2 rounded-xl text-xs font-bold cursor-pointer">Simpan Profil</button>
                     </div>
                 </form>
             </div>
@@ -1997,11 +2067,26 @@
             const box = document.getElementById('toast-container');
             if (!box) return;
             const el = document.createElement('div');
-            const badgeCls = type === 'success' ? 'jk-badge-green' : type === 'error' ? 'jk-badge-danger' : 'jk-badge-toska';
-            el.className = `pointer-events-auto jk-card ${badgeCls} px-3.5 py-2.5 rounded-2xl text-xs font-bold shadow-lg anim-fade-up text-center`;
+            // Gunakan warna latar solid (bukan badge semi-transparan) agar teks tidak menumpuk
+            const variantCls = type === 'success'
+                ? 'jk-toast-success'
+                : type === 'error'
+                    ? 'jk-toast-error'
+                    : type === 'warn'
+                        ? 'jk-toast-warn'
+                        : 'jk-toast-info';
+            el.setAttribute('role', type === 'error' ? 'alert' : 'status');
+            el.title = 'Klik untuk menutup';
+            el.className = `pointer-events-auto jk-toast ${variantCls} px-4 py-2.5 rounded-2xl text-xs font-bold anim-fade-up text-center leading-relaxed cursor-pointer`;
             el.textContent = msg;
+            el.addEventListener('click', () => el.remove());
+            // Batasi maksimal 3 toast sekaligus agar layar tetap rapi
+            while (box.children.length >= 3) {
+                box.firstElementChild.remove();
+            }
             box.appendChild(el);
-            setTimeout(() => { el.remove(); }, 3800);
+            const duration = type === 'error' ? 5500 : 3800;
+            setTimeout(() => { if (el.parentNode) el.remove(); }, duration);
         }
 
         function openConfirmModal(title, message, cb) {
@@ -5394,20 +5479,218 @@
         }
 
         function closeProfileModal() {
+            toggleProfileEdit(false);
             document.getElementById('profile-modal').classList.add('hidden');
+        }
+
+        function setProfileEditStatus(msg = '', type = 'info') {
+            const el = document.getElementById('profile-edit-status');
+            if (!el) return;
+            if (!msg) {
+                el.classList.add('hidden');
+                el.textContent = '';
+                return;
+            }
+            const cls = type === 'success'
+                ? 'jk-badge-green'
+                : type === 'warn'
+                    ? 'jk-badge-warn'
+                    : type === 'info'
+                        ? 'jk-badge-toska'
+                        : 'jk-badge-danger';
+            el.className = `${cls} px-3 py-2.5 rounded-xl text-[11px] font-semibold leading-relaxed`;
+            el.textContent = msg;
+            el.classList.remove('hidden');
+        }
+
+        function handleProfileNewPassInput() {
+            const wrap = document.getElementById('profile-current-password-wrap');
+            const newPassEl = document.getElementById('profile-edit-password');
+            if (!wrap || !newPassEl) return;
+            const isFirebaseUser = !!(cloudReady && cloudAuth && cloudAuth.currentUser && !isLocalDemoSession());
+            const hasNewPass = newPassEl.value.length > 0;
+            wrap.classList.toggle('hidden', !(isFirebaseUser && hasNewPass));
+            if (!hasNewPass) {
+                const curEl = document.getElementById('profile-edit-current-password');
+                if (curEl) curEl.value = '';
+                resetPasswordVisibility('profile-edit-current-password');
+                setProfileEditStatus('');
+            }
+        }
+
+        function getFriendlyProfileErrorMessage(err) {
+            const code = err && err.code ? err.code : '';
+            if (code === 'auth/requires-recent-login') {
+                return 'Sesi login Anda sudah terlalu lama. Masukkan Password Lama di kolom verifikasi lalu klik Simpan Profil lagi (atau klik "Kirim link reset ke email").';
+            }
+            if (code === 'auth/wrong-password' || code === 'auth/invalid-credential') {
+                return 'Password Lama salah. Periksa kembali huruf besar/kecil atau klik "Kirim link reset ke email".';
+            }
+            if (code === 'auth/weak-password') {
+                return 'Password baru terlalu lemah. Gunakan minimal 6 karakter (disarankan kombinasi huruf & angka).';
+            }
+            if (code === 'auth/too-many-requests') {
+                return 'Terlalu banyak percobaan gagal. Tunggu beberapa menit lalu coba lagi.';
+            }
+            if (code === 'auth/network-request-failed') {
+                return 'Koneksi internet bermasalah. Pastikan jaringan aktif lalu coba lagi.';
+            }
+            if (code === 'auth/user-mismatch') {
+                return 'Akun verifikasi tidak cocok dengan sesi login saat ini. Silakan Keluar lalu Masuk lagi.';
+            }
+            if (code === 'permission-denied') {
+                return 'Perubahan profil ditolak aturan keamanan database (Firestore Rules).';
+            }
+            return `Gagal memperbarui profil: ${(err && err.message) || code || 'Terjadi kesalahan.'}`;
+        }
+
+        async function sendProfileResetPasswordEmail() {
+            if (!cloudReady || !cloudAuth || !authModRef || !cloudAuth.currentUser) {
+                setProfileEditStatus('Koneksi Firebase belum aktif. Gunakan mode online untuk mengirim link reset.', 'error');
+                return;
+            }
+            const targetEmail = cloudAuth.currentUser.email || (currentSession && currentSession.email) || '';
+            if (!targetEmail) {
+                setProfileEditStatus('Email akun tidak ditemukan.', 'error');
+                return;
+            }
+            const btn = document.getElementById('profile-reset-email-btn');
+            const prevText = btn ? btn.textContent : '';
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = 'Mengirim...';
+            }
+            try {
+                await authModRef.sendPasswordResetEmail(cloudAuth, targetEmail);
+                const msg = `Link reset password telah dikirim ke ${targetEmail}. Cek inbox (atau folder Spam/Promosi).`;
+                setProfileEditStatus(msg, 'success');
+                showToast('Link reset password dikirim ke email!', 'success');
+            } catch (err) {
+                const msg = getFriendlyProfileErrorMessage(err);
+                setProfileEditStatus(msg, 'error');
+                showToast(msg, 'error');
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = prevText || 'Kirim link reset ke email';
+                }
+            }
         }
 
         function toggleProfileEdit(forceOpen) {
             const form = document.getElementById('profile-edit-form');
             const openNow = typeof forceOpen === 'boolean' ? forceOpen : form.classList.contains('hidden');
             form.classList.toggle('hidden', !openNow);
+            setProfileEditStatus('');
+            document.getElementById('profile-current-password-wrap')?.classList.add('hidden');
+            const newPassEl = document.getElementById('profile-edit-password');
+            const curPassEl = document.getElementById('profile-edit-current-password');
+            if (newPassEl) newPassEl.value = '';
+            if (curPassEl) curPassEl.value = '';
+            resetPasswordVisibility('profile-edit-password');
+            resetPasswordVisibility('profile-edit-current-password');
             if (openNow && currentSession) {
                 document.getElementById('profile-edit-name').value = currentSession.name || '';
                 document.getElementById('profile-edit-email').value = currentSession.email || '';
                 document.getElementById('profile-edit-email').disabled = !isLocalDemoSession();
                 document.getElementById('profile-edit-email-note').textContent = isLocalDemoSession() ? '' : '(dikunci Firebase Auth)';
-                document.getElementById('profile-edit-password').value = '';
+            }
+        }
+
+        async function saveProfileEdit(event) {
+            event.preventDefault();
+            if (!currentSession) return;
+            const newName = document.getElementById('profile-edit-name').value.trim();
+            const newEmail = normalizeEmail(document.getElementById('profile-edit-email').value);
+            const newPass = document.getElementById('profile-edit-password').value;
+            const currentPass = document.getElementById('profile-edit-current-password')?.value || '';
+
+            if (!newName) return;
+            setProfileEditStatus('');
+
+            if (newPass && newPass.length < 6) {
+                setProfileEditStatus('Password baru minimal 6 karakter.', 'error');
+                return;
+            }
+            if (newPass && newPass !== newPass.trim()) {
+                setProfileEditStatus('Password baru tidak boleh diawali atau diakhiri spasi.', 'error');
+                return;
+            }
+
+            const submitBtn = document.getElementById('profile-edit-submit-btn');
+            const prevBtnText = submitBtn ? submitBtn.textContent : '';
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Menyimpan...';
+            }
+
+            let savedNameNow = false;
+            try {
+                if (cloudReady && cloudAuth && cloudAuth.currentUser && !isLocalDemoSession() && authModRef && fsModRef) {
+                    const user = cloudAuth.currentUser;
+                    const nameChanged = newName !== (currentSession.name || '');
+
+                    // Jika Password Lama diisi, lakukan re-autentikasi terlebih dahulu sebelum mengubah data
+                    if (newPass && currentPass) {
+                        if (typeof authModRef.EmailAuthProvider?.credential !== 'function' || typeof authModRef.reauthenticateWithCredential !== 'function') {
+                            throw { code: 'auth/requires-recent-login' };
+                        }
+                        const cred = authModRef.EmailAuthProvider.credential(user.email || currentSession.email, currentPass);
+                        await authModRef.reauthenticateWithCredential(user, cred);
+                    }
+
+                    if (nameChanged) {
+                        await authModRef.updateProfile(user, { displayName: newName });
+                        await fsModRef.setDoc(fsModRef.doc(cloudDb, 'users', user.uid), { name: newName, updatedAt: Date.now() }, { merge: true });
+                        currentSession.name = newName;
+                        safeWriteJson(KEYS.session, currentSession);
+                        applyRoleUi();
+                        savedNameNow = true;
+                    }
+
+                    if (newPass) {
+                        await authModRef.updatePassword(user, newPass);
+                    }
+                } else {
+                    if (isLocalDemoSession() && newEmail) {
+                        currentSession.email = newEmail;
+                    }
+                    currentSession.name = newName;
+                    safeWriteJson(KEYS.session, currentSession);
+                    applyRoleUi();
+                }
+
+                toggleProfileEdit(false);
+                showToast(newPass ? 'Profil & password berhasil diperbarui!' : 'Profil berhasil diperbarui!', 'success');
+            } catch (err) {
+                const code = err && err.code ? err.code : '';
+                // Sembunyikan kembali kolom password demi keamanan saat terjadi error
                 resetPasswordVisibility('profile-edit-password');
+                resetPasswordVisibility('profile-edit-current-password');
+
+                if (code === 'auth/requires-recent-login') {
+                    document.getElementById('profile-current-password-wrap')?.classList.remove('hidden');
+                    const prefix = savedNameNow ? 'Nama lengkap berhasil disimpan! ' : '';
+                    const friendly = `${prefix}${getFriendlyProfileErrorMessage(err)}`;
+                    setProfileEditStatus(friendly, 'warn');
+                    showToast('Masukkan Password Lama untuk verifikasi ganti password.', 'warn');
+                    document.getElementById('profile-edit-current-password')?.focus();
+                } else if (code === 'auth/wrong-password' || code === 'auth/invalid-credential') {
+                    document.getElementById('profile-current-password-wrap')?.classList.remove('hidden');
+                    const friendly = getFriendlyProfileErrorMessage(err);
+                    setProfileEditStatus(friendly, 'error');
+                    showToast(friendly, 'error');
+                    document.getElementById('profile-edit-current-password')?.focus();
+                } else {
+                    const friendly = getFriendlyProfileErrorMessage(err);
+                    setProfileEditStatus(friendly, 'error');
+                    showToast(friendly, 'error');
+                }
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = prevBtnText || 'Simpan Profil';
+                }
             }
         }
 
