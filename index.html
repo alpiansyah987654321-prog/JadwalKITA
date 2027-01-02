@@ -493,9 +493,16 @@
                         <h2 class="text-lg font-extrabold jk-text-strong">Daftar Projek</h2>
                         <p class="text-xs jk-text-muted">Urutan dari tanggal terdekat &bull; Tanggal lewat meredup.</p>
                     </div>
-                    <button type="button" id="proj-add-btn" onclick="openProjectModal()" class="jk-btn-primary px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer">
-                        <i data-lucide="plus" class="w-4 h-4"></i><span>Projek</span>
-                    </button>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" id="proj-gcal-btn" onclick="openGcalModal()" class="jk-btn-secondary px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer" title="Cadangkan &amp; Sinkron Projek ke Google Calendar">
+                            <span id="proj-gcal-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                            <i data-lucide="calendar-check" class="w-3.5 h-3.5 jk-text-accent"></i>
+                            <span>GCal</span>
+                        </button>
+                        <button type="button" id="proj-add-btn" onclick="openProjectModal()" class="jk-btn-primary px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+                            <i data-lucide="plus" class="w-4 h-4"></i><span>Projek</span>
+                        </button>
+                    </div>
                 </div>
 
                 <!-- Kalender Interaktif -->
@@ -812,7 +819,7 @@
                 <div class="grid grid-cols-2 gap-2.5">
                     <div>
                         <label for="proj-fee" class="block text-[11px] font-semibold jk-text-soft mb-1">Fee Projek (Rp) *</label>
-                        <input id="proj-fee" type="number" min="0" step="1" required placeholder="0" class="jk-input w-full px-3 py-2 rounded-xl text-xs font-bold">
+                        <input id="proj-fee" type="text" inputmode="numeric" autocomplete="off" required onkeydown="handleMoneyKeydown(event)" oninput="handleMoneyInput(this)" placeholder="Contoh: 1.500.000" class="jk-input w-full px-3 py-2 rounded-xl text-xs font-bold">
                     </div>
                     <div>
                         <label for="proj-reminder" class="block text-[11px] font-semibold jk-text-soft mb-1">Pengingat</label>
@@ -844,8 +851,22 @@
                     <p id="modal-freelancers-summary" class="text-[11px] jk-text-muted text-right">Total Tim: Rp0</p>
                 </div>
 
+                <!-- Integrasi Google Calendar (Khusus Projek) -->
+                <div id="proj-gcal-bar" class="jk-card-soft rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2">
+                    <label for="proj-open-gcal" class="flex items-center gap-2 text-[11px] font-semibold jk-text-soft cursor-pointer select-none flex-1 min-w-[180px]">
+                        <input id="proj-open-gcal" type="checkbox" class="w-4 h-4 rounded accent-teal-500 cursor-pointer">
+                        <span id="proj-gcal-label-text">Simpan juga ke Google Calendar saat simpan</span>
+                    </label>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <span id="proj-gcal-auto-badge" class="hidden jk-badge-green px-2.5 py-1 rounded-full text-[10px] font-bold">Auto-Sync GCal Aktif</span>
+                        <button type="button" id="proj-open-gcal-now-btn" onclick="openCurrentModalProjectInGcal()" class="hidden jk-icon-btn px-2.5 py-1 rounded-lg text-[10.5px] font-bold flex items-center gap-1 cursor-pointer" title="Buka event ini di Google Calendar">
+                            <i data-lucide="external-link" class="w-3 h-3 jk-text-accent"></i><span>Buka GCal</span>
+                        </button>
+                    </div>
+                </div>
+
                 <div class="flex items-center gap-2 pt-2">
-                    <button type="button" id="proj-delete-btn" onclick="deleteProjectFromModal()" class="hidden jk-btn-danger px-3 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer">
+                    <button type="button" id="proj-delete-btn" onclick="deleteProjectFromModal()" class="hidden jk-btn-danger px-3 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer" title="Hapus Projek">
                         <i data-lucide="trash-2" class="w-3.5 h-3.5"></i><span>Hapus</span>
                     </button>
                     <button type="button" onclick="closeProjectModal()" class="jk-btn-secondary flex-1 py-2.5 rounded-xl text-xs font-bold cursor-pointer">Batal</button>
@@ -856,7 +877,7 @@
     </div>
 
     <!-- ==========================================
-         MODAL: TAMBAH / EDIT PEMASUKAN MANUAL
+         MODAL: TAMBAH / EDIT PEMASUKAN LAIN
          ========================================== -->
     <div id="income-modal" class="hidden fixed inset-0 z-[61] jk-modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="handleBackdropClick(event, 'income-modal')">
         <div class="jk-modal-panel w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto p-5 anim-fade-up">
@@ -868,7 +889,7 @@
                 <input id="inc-id" type="hidden">
                 <div>
                     <label for="inc-title" class="block text-[11px] font-semibold jk-text-soft mb-1">Sumber / Keterangan Pemasukan *</label>
-                    <input id="inc-title" type="text" required placeholder="Contoh: Pendapatan ojol / Jualan barang" class="jk-input w-full px-3 py-2 rounded-xl text-xs">
+                    <input id="inc-title" type="text" required placeholder="Contoh: Penghasilan ojol / hasil jualan" class="jk-input w-full px-3 py-2 rounded-xl text-xs">
                 </div>
                 <div class="grid grid-cols-2 gap-2.5">
                     <div>
@@ -888,11 +909,11 @@
                 </div>
                 <div>
                     <label for="inc-amount" class="block text-[11px] font-semibold jk-text-soft mb-1">Nominal (Rp) *</label>
-                    <input id="inc-amount" type="number" min="0" step="1" required placeholder="0" class="jk-input w-full px-3 py-2 rounded-xl text-xs font-bold">
+                    <input id="inc-amount" type="text" inputmode="numeric" autocomplete="off" required onkeydown="handleMoneyKeydown(event)" oninput="handleMoneyInput(this)" placeholder="Contoh: 150.000" class="jk-input w-full px-3 py-2 rounded-xl text-xs font-bold">
                 </div>
                 <div>
                     <label for="inc-notes" class="block text-[11px] font-semibold jk-text-soft mb-1">Catatan</label>
-                    <textarea id="inc-notes" rows="2" placeholder="Opsional (mis. shift pagi, nama barang, dll.)" class="jk-input w-full px-3 py-2 rounded-xl text-xs resize-none"></textarea>
+                    <textarea id="inc-notes" rows="2" placeholder="Opsional..." class="jk-input w-full px-3 py-2 rounded-xl text-xs resize-none"></textarea>
                 </div>
                 <div class="flex items-center gap-2 pt-2">
                     <button type="button" onclick="closeIncomeModal()" class="jk-btn-secondary flex-1 py-2.5 rounded-xl text-xs font-bold cursor-pointer">Batal</button>
@@ -935,7 +956,7 @@
                 </div>
                 <div>
                     <label for="exp-amount" class="block text-[11px] font-semibold jk-text-soft mb-1">Nominal (Rp) *</label>
-                    <input id="exp-amount" type="number" min="0" step="1" required placeholder="0" class="jk-input w-full px-3 py-2 rounded-xl text-xs font-bold">
+                    <input id="exp-amount" type="text" inputmode="numeric" autocomplete="off" required onkeydown="handleMoneyKeydown(event)" oninput="handleMoneyInput(this)" placeholder="Contoh: 50.000" class="jk-input w-full px-3 py-2 rounded-xl text-xs font-bold">
                 </div>
                 <div>
                     <label for="exp-notes" class="block text-[11px] font-semibold jk-text-soft mb-1">Catatan</label>
@@ -971,7 +992,7 @@
                     </div>
                     <div>
                         <label for="fl-rate" class="block text-[11px] font-semibold jk-text-soft mb-1">Tarif Default (Rp)</label>
-                        <input id="fl-rate" type="number" min="0" step="1000" placeholder="0" class="jk-input w-full px-3 py-2 rounded-xl text-xs">
+                        <input id="fl-rate" type="text" inputmode="numeric" autocomplete="off" onkeydown="handleMoneyKeydown(event)" oninput="handleMoneyInput(this)" placeholder="Contoh: 350.000" class="jk-input w-full px-3 py-2 rounded-xl text-xs font-bold">
                     </div>
                 </div>
                 <div class="grid grid-cols-2 gap-2.5">
@@ -1058,7 +1079,7 @@
                     </div>
                     <div>
                         <label for="ta-fee" class="block text-[11px] font-semibold jk-text-soft mb-1">Fee (Rp)</label>
-                        <input id="ta-fee" type="number" min="0" step="1000" required class="jk-input w-full px-3 py-2 rounded-xl text-xs font-bold">
+                        <input id="ta-fee" type="text" inputmode="numeric" autocomplete="off" required onkeydown="handleMoneyKeydown(event)" oninput="handleMoneyInput(this)" placeholder="Contoh: 350.000" class="jk-input w-full px-3 py-2 rounded-xl text-xs font-bold">
                     </div>
                 </div>
                 <div>
@@ -1082,6 +1103,83 @@
                     <button type="submit" class="jk-btn-primary flex-1 py-2.5 rounded-xl text-xs font-bold cursor-pointer">Simpan Perubahan</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         MODAL: LUPA PASSWORD
+         ========================================== -->
+    <div id="forgot-password-modal" class="hidden fixed inset-0 z-[66] jk-modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="handleBackdropClick(event, 'forgot-password-modal')">
+        <div class="jk-modal-panel w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto p-5 space-y-4 anim-fade-up">
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                    <i data-lucide="key-round" class="w-4 h-4 jk-text-accent shrink-0"></i>
+                    <h3 class="text-base font-extrabold jk-text-strong">Lupa Password</h3>
+                </div>
+                <button type="button" onclick="closeForgotPasswordModal()" class="jk-icon-btn w-8 h-8 rounded-xl flex items-center justify-center cursor-pointer" aria-label="Tutup modal lupa password"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+
+            <!-- Pesan khusus akun Anggota -->
+            <div id="fp-member-notice" class="hidden space-y-3">
+                <div class="jk-badge-toska p-3.5 rounded-2xl text-xs leading-relaxed space-y-1.5">
+                    <p class="font-bold">Password Akun Anggota Dikelola oleh Owner</p>
+                    <p>Untuk reset password akun <strong>Anggota</strong>, silakan hubungi <strong>Owner</strong> Anda agar memperbarui atau mengecek sandi melalui menu <strong>Tim &rarr; Kelola Akun Anggota</strong>.</p>
+                </div>
+                <button type="button" onclick="closeForgotPasswordModal()" class="jk-btn-primary w-full py-2.5 rounded-xl text-xs font-bold cursor-pointer">Mengerti</button>
+            </div>
+
+            <!-- Form reset untuk Owner & User -->
+            <div id="fp-reset-section" class="space-y-3">
+                <div id="fp-status-msg" class="hidden px-3 py-2.5 rounded-xl text-xs font-semibold"></div>
+
+                <!-- Langkah 1: Cek email / kirim link reset Firebase -->
+                <form id="fp-step-1-form" onsubmit="checkForgotPasswordAccount(event)" class="space-y-3">
+                    <p class="text-xs jk-text-muted leading-relaxed">Masukkan email akun <strong>Owner</strong> atau <strong>User</strong> yang terdaftar. Jika terhubung cloud, link reset akan dikirim ke email Anda; untuk akun lokal, Anda dapat langsung membuat password baru.</p>
+                    <div>
+                        <label for="fp-email" class="block text-[11px] font-semibold jk-text-soft mb-1">Email Terdaftar</label>
+                        <input id="fp-email" type="email" required placeholder="nama@email.com" autocomplete="email" class="jk-input w-full px-3.5 py-2.5 rounded-xl text-xs">
+                    </div>
+                    <div class="flex items-center gap-2 pt-1">
+                        <button type="button" onclick="closeForgotPasswordModal()" class="jk-btn-secondary flex-1 py-2.5 rounded-xl text-xs font-bold cursor-pointer">Batal</button>
+                        <button type="submit" id="fp-check-btn" class="jk-btn-primary flex-1 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer">
+                            <i data-lucide="mail" class="w-3.5 h-3.5"></i><span>Lanjutkan</span>
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Langkah 2: Reset password lokal -->
+                <form id="fp-step-2-form" onsubmit="handleForgotPasswordSubmit(event)" class="hidden space-y-3">
+                    <div class="jk-card-soft rounded-2xl p-3 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <p id="fp-found-name" class="text-xs font-bold jk-text-strong truncate">-</p>
+                            <p id="fp-found-email" class="text-[11px] jk-text-muted truncate">-</p>
+                        </div>
+                        <span id="fp-found-role" class="jk-badge-toska px-2.5 py-0.5 rounded-full text-[10px] font-bold shrink-0">Owner</span>
+                    </div>
+                    <div>
+                        <label for="fp-new-password" class="block text-[11px] font-semibold jk-text-soft mb-1">Password Baru (min. 6 karakter)</label>
+                        <div class="relative">
+                            <input id="fp-new-password" type="password" required minlength="6" placeholder="Buat password baru" class="jk-input w-full pl-3.5 pr-10 py-2.5 rounded-xl text-xs">
+                            <button type="button" id="fp-new-password-eye" onclick="togglePasswordVisibility('fp-new-password', this)" class="pw-eye-btn absolute right-0.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg transition cursor-pointer" title="Lihat password" aria-pressed="false">
+                                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                    <div>
+                        <label for="fp-confirm-password" class="block text-[11px] font-semibold jk-text-soft mb-1">Konfirmasi Password Baru</label>
+                        <div class="relative">
+                            <input id="fp-confirm-password" type="password" required minlength="6" placeholder="Ulangi password baru" class="jk-input w-full pl-3.5 pr-10 py-2.5 rounded-xl text-xs">
+                            <button type="button" id="fp-confirm-password-eye" onclick="togglePasswordVisibility('fp-confirm-password', this)" class="pw-eye-btn absolute right-0.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg transition cursor-pointer" title="Lihat password" aria-pressed="false">
+                                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 pt-1">
+                        <button type="button" onclick="resetForgotPasswordStep()" class="jk-btn-secondary flex-1 py-2.5 rounded-xl text-xs font-bold cursor-pointer">Kembali</button>
+                        <button type="submit" class="jk-btn-primary flex-1 py-2.5 rounded-xl text-xs font-bold cursor-pointer">Simpan Password Baru</button>
+                    </div>
+                </form>
+            </div>
         </div>
     </div>
 
@@ -1171,6 +1269,21 @@
                 </div>
             </div>
 
+            <!-- Sinkron Google Calendar (Khusus Projek) -->
+            <div class="jk-card-soft rounded-2xl p-3.5 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="calendar-check" class="w-4 h-4 jk-text-accent"></i>
+                        <h4 class="text-xs font-extrabold jk-text-strong">Google Calendar (Khusus Projek)</h4>
+                    </div>
+                    <span id="profile-gcal-badge" class="jk-badge-toska px-2 py-0.5 rounded-full text-[10px] font-bold">Siap Dihubungkan</span>
+                </div>
+                <p class="text-[11px] jk-text-muted">Cadangkan atau hubungkan otomatis jadwal <strong>Projek</strong> ke aplikasi Google Calendar untuk jaga-jaga jika aplikasi bermasalah.</p>
+                <button type="button" onclick="closeProfileModal(); openGcalModal();" class="jk-btn-secondary w-full py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer">
+                    <i data-lucide="calendar-check" class="w-3.5 h-3.5 jk-text-accent"></i><span>Atur Google Calendar &amp; Ekspor .ics</span>
+                </button>
+            </div>
+
             <!-- Backup & Pulihkan Data -->
             <div class="jk-card-soft rounded-2xl p-3.5 space-y-2.5">
                 <div class="flex items-center gap-2">
@@ -1194,93 +1307,109 @@
     </div>
 
     <!-- ==========================================
-         MODAL: LUPA PASSWORD / RESET PASSWORD
+         MODAL: INTEGRASI GOOGLE CALENDAR (KHUSUS PROJEK)
          ========================================== -->
-    <div id="forgot-password-modal" class="hidden fixed inset-0 z-[66] jk-modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="handleBackdropClick(event, 'forgot-password-modal')">
-        <div class="jk-modal-panel w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto p-5 space-y-4 anim-fade-up">
-            <div class="flex items-center justify-between">
-                <h3 class="text-base font-extrabold jk-text-strong flex items-center gap-2">
-                    <i data-lucide="key-round" class="w-4 h-4 jk-text-accent"></i>
-                    <span>Lupa Password</span>
-                </h3>
-                <button type="button" onclick="closeForgotPasswordModal()" class="jk-icon-btn w-8 h-8 rounded-xl flex items-center justify-center cursor-pointer" aria-label="Tutup modal lupa password"><i data-lucide="x" class="w-4 h-4"></i></button>
+    <div id="gcal-modal" class="hidden fixed inset-0 z-[67] jk-modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="handleBackdropClick(event, 'gcal-modal')">
+        <div class="jk-modal-panel w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto p-5 space-y-4 anim-fade-up">
+            <div class="flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                    <h3 class="text-base font-extrabold jk-text-strong flex items-center gap-2">
+                        <i data-lucide="calendar-check" class="w-4 h-4 jk-text-accent shrink-0"></i>
+                        <span>Google Calendar (Projek)</span>
+                    </h3>
+                    <p class="text-[11px] jk-text-muted mt-0.5">Hanya jadwal <strong>Projek</strong> yang disambungkan — pemasukan &amp; pengeluaran tidak dikirim.</p>
+                </div>
+                <button type="button" onclick="closeGcalModal()" class="jk-icon-btn w-8 h-8 rounded-xl flex items-center justify-center cursor-pointer shrink-0" aria-label="Tutup modal Google Calendar"><i data-lucide="x" class="w-4 h-4"></i></button>
             </div>
 
-            <!-- Info Khusus Akun Anggota -->
-            <div id="fp-member-notice" class="hidden space-y-3">
-                <div class="jk-card-soft rounded-2xl p-3.5 flex items-start gap-2.5 text-xs jk-text-soft leading-relaxed">
-                    <i data-lucide="shield-check" class="w-4 h-4 jk-text-accent shrink-0 mt-0.5"></i>
+            <!-- Status Koneksi -->
+            <div class="jk-card-soft rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2">
+                <div class="min-w-0">
+                    <p class="text-[11px] font-bold jk-text-strong">Status Sambungan API</p>
+                    <p id="gcal-status-detail" class="text-[10.5px] jk-text-muted mt-0.5">Client ID sudah terpasang — klik "Hubungkan Google" untuk mengaktifkan auto-sync.</p>
+                </div>
+                <span id="gcal-status-badge" class="jk-badge-toska px-2.5 py-1 rounded-full text-[10px] font-bold shrink-0">Siap Dihubungkan</span>
+            </div>
+
+            <!-- BAGIAN 1: MODE INSTAN & CADANGAN .ICS (TANPA SETUP) -->
+            <div class="jk-card-soft rounded-2xl p-3.5 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                    <h4 class="text-xs font-extrabold jk-text-strong">1. Cadangan Cepat (Langsung Jalan)</h4>
+                    <span class="jk-badge-green px-2 py-0.5 rounded-full text-[9.5px] font-bold">Tanpa Setting</span>
+                </div>
+                <p class="text-[11px] jk-text-muted leading-relaxed">Unduh semua jadwal projek sebagai file <strong>.ics</strong> lalu import ke Google Calendar (HP/laptop) untuk cadangan aman. Setiap projek punya ID unik sehingga tidak dobel saat di-import ulang.</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <button type="button" onclick="exportProjectsIcs()" class="jk-btn-primary py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i><span>Unduh Semua (.ics)</span>
+                    </button>
+                    <a href="https://calendar.google.com/calendar/u/0/r/settings/export" target="_blank" rel="noopener noreferrer" class="jk-btn-secondary py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer">
+                        <i data-lucide="external-link" class="w-3.5 h-3.5 jk-text-accent"></i><span>Import di GCal</span>
+                    </a>
+                </div>
+                <label class="flex items-center gap-2 pt-2 border-t border-[var(--border)] text-[11px] font-semibold jk-text-soft cursor-pointer select-none">
+                    <input id="gcal-open-on-save" type="checkbox" onchange="toggleGcalOpenOnSave(this.checked)" class="w-4 h-4 rounded accent-teal-500 cursor-pointer">
+                    <span>Centang otomatis "Buka Google Calendar" setiap tambah/edit projek</span>
+                </label>
+            </div>
+
+            <!-- BAGIAN 2: SINKRON OTOMATIS REAL-TIME (GOOGLE CALENDAR API) -->
+            <form id="gcal-settings-form" onsubmit="saveGcalSettings(event)" class="jk-card-soft rounded-2xl p-3.5 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <h4 class="text-xs font-extrabold jk-text-strong">2. Otomatisasi API (Real-Time)</h4>
+                    <span class="jk-badge-toska px-2 py-0.5 rounded-full text-[9.5px] font-bold">Client ID Aktif</span>
+                </div>
+                <p class="text-[11px] jk-text-muted leading-relaxed"><strong>Google OAuth Client ID</strong> proyek <strong>jadwal-kita-b90b9</strong> sudah terisi otomatis. Klik <strong>Hubungkan Google</strong> agar tambah, edit &amp; hapus projek langsung tersinkron ke Google Calendar.</p>
+
+                <div class="space-y-2.5">
                     <div>
-                        <p class="font-bold jk-text-strong mb-1">Password Anggota Dikelola Owner</p>
-                        <p>Akun <strong>Anggota</strong> tidak dapat mereset password sendiri. Silakan hubungi <strong>Owner</strong> untuk melihat atau mengganti password Anda melalui tab <strong>Tim &rarr; Kelola Akun Anggota</strong>.</p>
+                        <label for="gcal-client-id" class="block text-[10.5px] font-semibold jk-text-soft mb-1">Google OAuth Client ID</label>
+                        <input id="gcal-client-id" type="text" placeholder="123456789-xxxx.apps.googleusercontent.com" class="jk-input w-full px-3 py-2 rounded-xl text-[11px]">
+                    </div>
+                    <div>
+                        <label for="gcal-calendar-id" class="block text-[10.5px] font-semibold jk-text-soft mb-1">Calendar ID <span class="jk-text-muted font-normal">(biarkan "primary" untuk kalender utama)</span></label>
+                        <input id="gcal-calendar-id" type="text" placeholder="primary" class="jk-input w-full px-3 py-2 rounded-xl text-[11px]">
+                    </div>
+                    <div class="space-y-1.5 pt-1">
+                        <label class="flex items-center gap-2 text-[11px] font-semibold jk-text-soft cursor-pointer select-none">
+                            <input id="gcal-auto-sync" type="checkbox" class="w-4 h-4 rounded accent-teal-500 cursor-pointer">
+                            <span>Otomatis tambah / edit / hapus event saat projek diubah</span>
+                        </label>
+                        <label class="flex items-center gap-2 text-[11px] font-semibold jk-text-soft cursor-pointer select-none">
+                            <input id="gcal-include-fee" type="checkbox" class="w-4 h-4 rounded accent-teal-500 cursor-pointer">
+                            <span>Sertakan nominal fee &amp; daftar tim di deskripsi kalender</span>
+                        </label>
+                        <label class="flex items-center gap-2 text-[11px] font-semibold jk-text-soft cursor-pointer select-none">
+                            <input id="gcal-sync-upcoming-only" type="checkbox" class="w-4 h-4 rounded accent-teal-500 cursor-pointer">
+                            <span>Saat "Sinkron Semua", kirim projek hari ini &amp; mendatang saja</span>
+                        </label>
                     </div>
                 </div>
-                <button type="button" onclick="closeForgotPasswordModal()" class="jk-btn-primary w-full py-2.5 rounded-xl text-xs font-bold cursor-pointer">Mengerti</button>
-            </div>
 
-            <!-- Form Reset Password (Owner / User) -->
-            <div id="fp-reset-section" class="space-y-3">
-                <!-- Pesan Status / Error -->
-                <div id="fp-status-msg" class="hidden px-3 py-2.5 rounded-xl text-xs font-semibold"></div>
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                    <button type="submit" class="jk-btn-secondary py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer">
+                        <i data-lucide="save" class="w-3.5 h-3.5"></i><span>Simpan Setelan</span>
+                    </button>
+                    <button type="button" id="gcal-connect-btn" onclick="connectGoogleCalendar()" class="jk-btn-primary py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer">
+                        <i data-lucide="calendar-check" class="w-3.5 h-3.5"></i><span>Hubungkan Google</span>
+                    </button>
+                </div>
 
-                <!-- Langkah 1: Cari Akun Lokal atau Kirim Link Reset Firebase -->
-                <form id="fp-step-1-form" onsubmit="checkForgotPasswordAccount(event)" class="space-y-3">
-                    <p class="text-xs jk-text-muted leading-relaxed">Masukkan email akun <strong>Owner</strong> atau <strong>User</strong> yang terdaftar. Untuk akun cloud, tautan reset akan dikirim ke email Anda. Untuk akun lokal di perangkat ini, Anda bisa langsung membuat password baru.</p>
-                    <div>
-                        <label for="fp-email" class="block text-[11px] font-semibold jk-text-soft mb-1">Email Terdaftar *</label>
-                        <input id="fp-email" type="email" required placeholder="nama@email.com" autocomplete="email" class="jk-input w-full px-3.5 py-2.5 rounded-xl text-sm">
-                    </div>
-                    <div class="flex flex-col gap-2 pt-1">
-                        <button type="submit" id="fp-check-btn" class="jk-btn-primary w-full py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer">
-                            <i data-lucide="mail" class="w-3.5 h-3.5"></i><span>Kirim Link Reset / Cek Akun</span>
-                        </button>
-                        <button type="button" onclick="closeForgotPasswordModal()" class="jk-btn-secondary w-full py-2.5 rounded-xl text-xs font-bold cursor-pointer">Batal</button>
-                    </div>
-                </form>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <button type="button" id="gcal-sync-all-btn" onclick="syncAllProjectsToGcal()" class="jk-btn-secondary py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer">
+                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5 jk-text-accent"></i><span>Sinkron Semua Projek</span>
+                    </button>
+                    <button type="button" id="gcal-disconnect-btn" onclick="disconnectGoogleCalendar()" class="hidden jk-btn-danger py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer">
+                        <i data-lucide="x" class="w-3.5 h-3.5"></i><span>Putuskan Sesi</span>
+                    </button>
+                </div>
 
-                <!-- Langkah 2: Buat Password Baru (Untuk Akun Lokal) -->
-                <form id="fp-step-2-form" onsubmit="handleForgotPasswordSubmit(event)" class="hidden space-y-3">
-                    <div class="jk-card-soft rounded-2xl p-3 flex items-center justify-between gap-2">
-                        <div class="min-w-0">
-                            <div class="flex items-center gap-1.5">
-                                <p id="fp-found-name" class="text-xs font-extrabold jk-text-strong truncate">-</p>
-                                <span id="fp-found-role" class="jk-badge-toska px-2 py-0.5 rounded-full text-[9.5px] font-bold shrink-0">Owner</span>
-                            </div>
-                            <p id="fp-found-email" class="text-[11px] jk-text-muted truncate mt-0.5">-</p>
-                        </div>
-                        <button type="button" onclick="resetForgotPasswordStep()" class="text-[10.5px] font-bold jk-text-accent hover:underline shrink-0 cursor-pointer">Ganti email</button>
-                    </div>
+                <p id="gcal-sync-progress" class="hidden text-[11px] font-semibold jk-text-accent text-center"></p>
+                <p id="gcal-synced-count" class="text-[10.5px] jk-text-muted text-center">0 / 0 projek tersinkron ke Google Calendar</p>
+            </form>
 
-                    <div>
-                        <label for="fp-new-password" class="block text-[11px] font-semibold jk-text-soft mb-1">Password Baru (min. 6 karakter) *</label>
-                        <div class="relative">
-                            <input id="fp-new-password" type="password" required minlength="6" placeholder="Masukkan password baru" autocomplete="new-password" class="jk-input w-full pl-3.5 pr-10 py-2.5 rounded-xl text-xs">
-                            <button type="button" id="fp-new-password-eye" onclick="togglePasswordVisibility('fp-new-password', this)" class="pw-eye-btn absolute right-0.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg transition cursor-pointer" title="Lihat password" aria-pressed="false">
-                                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div>
-                        <label for="fp-confirm-password" class="block text-[11px] font-semibold jk-text-soft mb-1">Ulangi Password Baru *</label>
-                        <div class="relative">
-                            <input id="fp-confirm-password" type="password" required minlength="6" placeholder="Konfirmasi password baru" autocomplete="new-password" class="jk-input w-full pl-3.5 pr-10 py-2.5 rounded-xl text-xs">
-                            <button type="button" id="fp-confirm-password-eye" onclick="togglePasswordVisibility('fp-confirm-password', this)" class="pw-eye-btn absolute right-0.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg transition cursor-pointer" title="Lihat password" aria-pressed="false">
-                                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>
-                            </button>
-                        </div>
-                    </div>
-
-                    <p class="text-[10.5px] jk-text-muted leading-relaxed">Password lokal ini langsung diperbarui di perangkat Anda.</p>
-
-                    <div class="flex items-center gap-2 pt-1">
-                        <button type="button" onclick="closeForgotPasswordModal()" class="jk-btn-secondary flex-1 py-2.5 rounded-xl text-xs font-bold cursor-pointer">Batal</button>
-                        <button type="submit" id="fp-save-btn" class="jk-btn-primary flex-1 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer">
-                            <i data-lucide="check" class="w-3.5 h-3.5"></i><span>Simpan Password</span>
-                        </button>
-                    </div>
-                </form>
-            </div>
+            <p class="text-[10.5px] jk-text-muted text-center leading-relaxed">
+                Tip: Token izin Google hanya disimpan sementara di sesi browser (aman, tidak dikirim ke database). Jika aplikasi di-refresh, klik <strong>Hubungkan Google</strong> kembali untuk melanjutkan auto-sync.
+            </p>
         </div>
     </div>
 
@@ -1317,11 +1446,15 @@
             sentReminders: 'jadwalkita_sent_reminders_v1',
             selectedRole: 'jadwalkita_selected_role_v1',
             defaultReminder: 'jadwalkita_default_reminder_v1',
-            reportNotes: 'jadwalkita_report_notes_v1'
+            reportNotes: 'jadwalkita_report_notes_v1',
+            gcalConfig: 'jadwalkita_gcal_config_v1'
         };
 
         const MONTH_NAMES = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
         const SHORT_MONTHS = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+
+        // Google OAuth Client ID bawaan (proyek jadwal-kita-b90b9)
+        const DEFAULT_GCAL_CLIENT_ID = '1019877377661-vurg6o30cbddmn4outrmujg1g6eb9biq.apps.googleusercontent.com';
 
         let projects = [];
         let incomes = [];
@@ -1350,6 +1483,20 @@
         let reminderTimer = null;
         let appInitialized = false;
         let forgotPasswordAccount = null;
+
+        // State integrasi Google Calendar (khusus projek)
+        let gcalConfig = {
+            clientId: DEFAULT_GCAL_CLIENT_ID,
+            calendarId: 'primary',
+            autoSync: true,
+            includeFee: true,
+            openOnSave: false
+        };
+        let gcalAccessToken = '';
+        let gcalTokenExpiresAt = 0;
+        let gcalTokenClient = null;
+        let gcalGsiLoadPromise = null;
+        let gcalSyncInProgress = false;
 
         // --- KONFIGURASI CLOUD DATABASE FIREBASE (jadwal-kita-b90b9) ---
         const MANUAL_FIREBASE_CONFIG = {
@@ -1411,7 +1558,10 @@
             'database': '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/>',
             'download': '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
             'upload': '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>',
-            'mail': '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>'
+            'mail': '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+            'refresh-cw': '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+            'external-link': '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+            'calendar-check': '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/>'
         };
 
         function renderInlineSvgIcon(name, className = 'w-4 h-4') {
@@ -1447,10 +1597,88 @@
             return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
         }
 
+        // --- FORMAT & INPUT NOMINAL RIBUAN (OTOMATIS TITIK) ---
+        function formatRibuan(val) {
+            const digits = String(val ?? '').replace(/\D/g, '');
+            if (!digits) return '';
+            const cleaned = digits.replace(/^0+(?=\d)/, '');
+            return cleaned.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        }
+
+        function parseRibuan(val) {
+            const digits = String(val ?? '').replace(/\D/g, '');
+            return digits ? Number(digits) : 0;
+        }
+
+        function handleMoneyInput(el, onUpdate) {
+            if (!el) return;
+            const raw = el.value;
+            const start = el.selectionStart !== null ? el.selectionStart : raw.length;
+            const digitsBeforeCursor = raw.slice(0, start).replace(/\D/g, '').length;
+            const formatted = formatRibuan(raw);
+            el.value = formatted;
+
+            if (document.activeElement === el && el.setSelectionRange) {
+                let newPos = 0;
+                if (digitsBeforeCursor > 0) {
+                    let seen = 0;
+                    for (let i = 0; i < formatted.length; i++) {
+                        if (/\d/.test(formatted[i])) seen++;
+                        if (seen === digitsBeforeCursor) {
+                            newPos = i + 1;
+                            break;
+                        }
+                    }
+                    if (seen < digitsBeforeCursor) newPos = formatted.length;
+                }
+                try { el.setSelectionRange(newPos, newPos); } catch (e) {}
+            }
+
+            if (typeof onUpdate === 'function') onUpdate(parseRibuan(formatted));
+        }
+
+        function handleMoneyKeydown(event) {
+            const el = event.target;
+            if (!el || el.selectionStart !== el.selectionEnd) return;
+            const pos = el.selectionStart;
+            if (event.key === 'Backspace' && pos > 0 && el.value[pos - 1] === '.') {
+                event.preventDefault();
+                const before = el.value.slice(0, Math.max(0, pos - 2));
+                const after = el.value.slice(pos);
+                const digitsBefore = before.replace(/\D/g, '').length;
+                const formatted = formatRibuan(before + after);
+                el.value = formatted;
+                let newPos = 0;
+                let seen = 0;
+                for (let i = 0; i < formatted.length && seen < digitsBefore; i++) {
+                    if (/\d/.test(formatted[i])) seen++;
+                    newPos = i + 1;
+                }
+                try { el.setSelectionRange(newPos, newPos); } catch (e) {}
+                el.dispatchEvent(new Event('input', { bubbles: true }));
+            } else if (event.key === 'Delete' && pos < el.value.length && el.value[pos] === '.') {
+                event.preventDefault();
+                const before = el.value.slice(0, pos);
+                const after = el.value.slice(pos + 2);
+                const digitsBefore = before.replace(/\D/g, '').length;
+                const formatted = formatRibuan(before + after);
+                el.value = formatted;
+                let newPos = 0;
+                let seen = 0;
+                for (let i = 0; i < formatted.length && seen < digitsBefore; i++) {
+                    if (/\d/.test(formatted[i])) seen++;
+                    newPos = i + 1;
+                }
+                try { el.setSelectionRange(newPos, newPos); } catch (e) {}
+                el.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+        }
+
         function formatRupiah(num) {
             const n = Math.round(Number(num) || 0);
             const sign = n < 0 ? '-' : '';
-            return `${sign}Rp${Math.abs(n).toLocaleString('id-ID')}`;
+            const formatted = Math.abs(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+            return `${sign}Rp${formatted}`;
         }
 
         function getTodayIso() {
@@ -1656,6 +1884,7 @@
             else if (modalId === 'team-assignment-modal') closeTeamAssignmentModal();
             else if (modalId === 'profile-modal') closeProfileModal();
             else if (modalId === 'forgot-password-modal') closeForgotPasswordModal();
+            else if (modalId === 'gcal-modal') closeGcalModal();
             else if (modalId === 'confirm-modal') closeConfirmModal();
         }
 
@@ -1779,6 +2008,7 @@
             loadSentReminders();
             loadDefaultReminder();
             loadReportNotes();
+            loadGcalConfig();
         }
 
         function saveLocalData() {
@@ -1878,6 +2108,7 @@
                     ownerName: currentSession.name || 'Owner',
                     defaultReminderOffset,
                     reportNotes,
+                    gcalConfig,
                     updatedAt: Date.now()
                 }, { merge: true });
 
@@ -1986,6 +2217,15 @@
                     if (typeof d.defaultReminderOffset === 'number') {
                         defaultReminderOffset = d.defaultReminderOffset;
                         try { localStorage.setItem(KEYS.defaultReminder, String(defaultReminderOffset)); } catch (e) {}
+                    }
+                    if (d.gcalConfig && typeof d.gcalConfig === 'object' && !isMemberRole()) {
+                        gcalConfig = {
+                            ...gcalConfig,
+                            ...d.gcalConfig,
+                            clientId: String(d.gcalConfig.clientId || '').trim() || gcalConfig.clientId || DEFAULT_GCAL_CLIENT_ID
+                        };
+                        safeWriteJson(KEYS.gcalConfig, gcalConfig);
+                        updateGcalHeaderBadge();
                     }
                     renderReports();
                 } finally {
@@ -2649,6 +2889,7 @@
             renderIncomes();
             renderExpenses();
             renderReports();
+            updateGcalHeaderBadge();
             refreshIcons();
         }
 
@@ -2812,7 +3053,10 @@
                                     <p class="font-bold jk-text-strong truncate">${escapeHtml(p.title)}</p>
                                     <p class="text-[10.5px] jk-text-muted">${escapeHtml(p.time || '09:00')} &bull; ${escapeHtml(p.status)}</p>
                                 </div>
-                                ${!isMem ? `<button type="button" onclick="openProjectModal('${escapeHtml(p.id)}')" class="jk-icon-btn px-2 py-1 rounded-lg text-[10px] font-bold cursor-pointer">Edit</button>` : ''}
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <button type="button" onclick="handleProjectGcalButton('${escapeHtml(p.id)}')" class="jk-icon-btn px-2 py-1 rounded-lg text-[10px] font-bold flex items-center gap-1 cursor-pointer" title="${p.gcalEventId ? 'Tersinkron — klik untuk buka di Google Calendar' : 'Tambahkan ke Google Calendar'}">${renderInlineSvgIcon('calendar-check', 'w-3 h-3 ' + (p.gcalEventId ? 'jk-text-green' : 'jk-text-accent'))}<span>GCal</span></button>
+                                    ${!isMem ? `<button type="button" onclick="openProjectModal('${escapeHtml(p.id)}')" class="jk-icon-btn px-2 py-1 rounded-lg text-[10px] font-bold cursor-pointer">Edit</button>` : ''}
+                                </div>
                             </div>
                         `).join('')}
                 `;
@@ -2854,12 +3098,14 @@
                                 <span class="${badgeCls} px-2 py-0.5 rounded-full text-[10px] font-bold">${escapeHtml(p.status)}</span>
                                 <span class="text-[11px] font-semibold jk-text-muted">${formatTanggalIndo(p.date)} &bull; ${escapeHtml(p.time || '09:00')}</span>
                                 ${past ? `<span class="jk-badge-army px-2 py-0.5 rounded-full text-[9.5px] font-bold">Lewat</span>` : ''}
+                                ${p.gcalEventId ? `<span class="jk-badge-green px-2 py-0.5 rounded-full text-[9.5px] font-bold">GCal ✓</span>` : ''}
                             </div>
                             <h3 class="text-sm font-extrabold jk-text-strong break-words">${escapeHtml(p.title)}</h3>
                             <p class="text-[11px] jk-text-muted truncate">${escapeHtml(p.client || 'Tanpa klien')}${p.location ? ' &bull; ' + escapeHtml(p.location) : ''}</p>
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0 ml-auto">
                             <span class="text-sm font-extrabold jk-text-accent mr-1">${formatRupiah(feeVal)}</span>
+                            <button type="button" onclick="handleProjectGcalButton('${escapeHtml(p.id)}')" class="jk-icon-btn px-2 py-1.5 rounded-xl text-[10.5px] font-bold flex items-center gap-1 cursor-pointer" title="${p.gcalEventId ? 'Tersinkron — klik untuk buka di Google Calendar' : (isGcalApiConnected() ? 'Sinkronkan ke Google Calendar' : 'Tambahkan ke Google Calendar')}">${renderInlineSvgIcon('calendar-check', 'w-3.5 h-3.5 ' + (p.gcalEventId ? 'jk-text-green' : 'jk-text-accent'))}<span class="hidden sm:inline">GCal</span></button>
                             ${!isMem ? `
                                 <button type="button" onclick="openProjectModal('${escapeHtml(p.id)}')" class="jk-icon-btn px-2.5 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1 cursor-pointer">${renderInlineSvgIcon('pencil', 'w-3.5 h-3.5')}<span>Edit</span></button>
                                 <button type="button" onclick="deleteProject('${escapeHtml(p.id)}')" class="jk-btn-danger p-2 rounded-xl cursor-pointer" title="Hapus">${renderInlineSvgIcon('trash-2', 'w-3.5 h-3.5')}</button>
@@ -2895,7 +3141,7 @@
                 document.getElementById('proj-time').value = p.time || '09:00';
                 document.getElementById('proj-client').value = p.client || '';
                 document.getElementById('proj-location').value = p.location || '';
-                document.getElementById('proj-fee').value = p.fee || 0;
+                document.getElementById('proj-fee').value = formatRibuan(p.fee || 0);
                 document.getElementById('proj-status').value = p.status || 'Terjadwal';
                 document.getElementById('proj-notes').value = p.notes || '';
                 document.getElementById('proj-reminder').value = String(p.reminderOffset ?? defaultReminderOffset);
@@ -2911,6 +3157,7 @@
                 if (delBtn) delBtn.classList.add('hidden');
             }
             renderModalFreelancers();
+            updateProjectModalGcalBar(id);
             document.getElementById('project-modal').classList.remove('hidden');
             refreshIcons();
         }
@@ -2940,7 +3187,11 @@
                 const row = modalFreelancerRows[idx];
                 if (!row.role) row.role = (matchFl && matchFl.role) || (matchMem && matchMem.role) || '';
                 if (!row.email) row.email = (matchMem && matchMem.email) || (matchFl && matchFl.email) || '';
-                if (!row.fee && matchFl && Number(matchFl.rate) > 0) row.fee = Number(matchFl.rate);
+                if (!row.fee && matchFl && Number(matchFl.rate) > 0) {
+                    row.fee = Number(matchFl.rate);
+                    const feeInput = document.getElementById(`modal-fl-fee-${idx}`);
+                    if (feeInput && !feeInput.value) feeInput.value = formatRibuan(row.fee);
+                }
                 updateModalFreelancerSummary();
             }
         }
@@ -2967,7 +3218,7 @@
                     <div class="grid grid-cols-12 gap-1.5 items-center">
                         <input type="text" list="team-names-datalist" value="${escapeHtml(r.name)}" oninput="onModalFreelancerNameInput(${i}, this.value)" placeholder="Nama" class="col-span-4 jk-input px-2 py-1.5 rounded-lg text-[11px]">
                         <input type="text" value="${escapeHtml(r.role || '')}" oninput="modalFreelancerRows[${i}].role=this.value" placeholder="Peran" class="col-span-3 jk-input px-2 py-1.5 rounded-lg text-[11px]">
-                        <input type="number" min="0" step="1000" value="${Number(r.fee) || 0}" oninput="modalFreelancerRows[${i}].fee=Number(this.value)||0; updateModalFreelancerSummary();" placeholder="Fee" class="col-span-3 jk-input px-2 py-1.5 rounded-lg text-[11px]">
+                        <input id="modal-fl-fee-${i}" type="text" inputmode="numeric" autocomplete="off" value="${Number(r.fee) > 0 ? formatRibuan(r.fee) : ''}" onkeydown="handleMoneyKeydown(event)" oninput="handleMoneyInput(this, v => { modalFreelancerRows[${i}].fee = v; updateModalFreelancerSummary(); })" placeholder="Fee" class="col-span-3 jk-input px-2 py-1.5 rounded-lg text-[11px] font-semibold">
                         <button type="button" onclick="removeModalFreelancerRow(${i})" class="col-span-2 jk-btn-danger py-1.5 rounded-lg flex items-center justify-center cursor-pointer" title="Hapus baris">${renderInlineSvgIcon('trash-2', 'w-3.5 h-3.5')}</button>
                     </div>
                 `).join('');
@@ -2978,6 +3229,7 @@
         function saveProject(event) {
             event.preventDefault();
             const id = document.getElementById('proj-id').value;
+            const existing = id ? projects.find(x => x.id === id) : null;
             const parsedReminder = parseInt(document.getElementById('proj-reminder').value, 10);
             const data = {
                 id: id || uid('proj'),
@@ -2986,11 +3238,14 @@
                 time: document.getElementById('proj-time').value || '09:00',
                 client: document.getElementById('proj-client').value.trim(),
                 location: document.getElementById('proj-location').value.trim(),
-                fee: Number(document.getElementById('proj-fee').value) || 0,
+                fee: parseRibuan(document.getElementById('proj-fee').value),
                 status: document.getElementById('proj-status').value,
                 reminderOffset: Number.isNaN(parsedReminder) ? defaultReminderOffset : parsedReminder,
                 notes: document.getElementById('proj-notes').value.trim(),
-                freelancers: modalFreelancerRows.filter(r => r.name && r.name.trim())
+                freelancers: modalFreelancerRows.filter(r => r.name && r.name.trim()),
+                // Pertahankan referensi event Google Calendar yang sudah tersinkron
+                gcalEventId: existing && existing.gcalEventId ? existing.gcalEventId : '',
+                gcalSyncedAt: existing && existing.gcalSyncedAt ? existing.gcalSyncedAt : 0
             };
             if (id) {
                 const idx = projects.findIndex(x => x.id === id);
@@ -2998,21 +3253,37 @@
             } else {
                 projects.push(data);
             }
+            const gcalCheckbox = document.getElementById('proj-open-gcal');
+            const shouldOpenInstantGcal = !!(gcalCheckbox && gcalCheckbox.checked && !(isGcalApiConnected() && gcalConfig.autoSync));
+
             saveLocalData();
             closeProjectModal();
             renderAll();
             showToast(id ? 'Projek diperbarui!' : 'Projek ditambahkan!', 'success');
+
+            // Otomatis sinkron ke Google Calendar API jika sudah terhubung, atau buka template GCal instan
+            if (isGcalApiConnected() && gcalConfig.autoSync) {
+                syncSingleProjectToGcal(data.id, { silent: false });
+            } else if (shouldOpenInstantGcal) {
+                openProjectInGoogleCalendar(data.id);
+            } else if (gcalConfig.clientId && gcalConfig.autoSync && !isGcalApiConnected()) {
+                showToast('Untuk auto-sync Google Calendar, klik tombol GCal → Hubungkan Google.', 'info');
+            }
         }
 
         function deleteProject(id) {
             const p = projects.find(x => x.id === id);
             if (!p) return;
             openConfirmModal('Hapus Projek', `Hapus projek "${p.title}"?`, () => {
+                const gcalEventIdToRemove = p.gcalEventId || '';
                 projects = projects.filter(x => x.id !== id);
                 saveLocalData();
                 deleteCloudDoc('projects', id);
                 renderAll();
                 showToast('Projek dihapus.', 'info');
+                if (gcalEventIdToRemove && isGcalApiConnected() && gcalConfig.autoSync) {
+                    deleteEventFromGcal(gcalEventIdToRemove);
+                }
             });
         }
 
@@ -3021,6 +3292,627 @@
             if (!id) return;
             closeProjectModal();
             deleteProject(id);
+        }
+
+        // --- INTEGRASI GOOGLE CALENDAR (KHUSUS PROJEK) ---
+        function loadGcalConfig() {
+            const saved = safeReadJson(KEYS.gcalConfig, null);
+            if (saved && typeof saved === 'object') {
+                gcalConfig = {
+                    clientId: String(saved.clientId || '').trim() || DEFAULT_GCAL_CLIENT_ID,
+                    calendarId: String(saved.calendarId || 'primary').trim() || 'primary',
+                    autoSync: saved.autoSync !== false,
+                    includeFee: saved.includeFee !== false,
+                    openOnSave: !!saved.openOnSave
+                };
+            } else {
+                gcalConfig = {
+                    ...gcalConfig,
+                    clientId: DEFAULT_GCAL_CLIENT_ID
+                };
+            }
+        }
+
+        function saveGcalConfigLocal() {
+            safeWriteJson(KEYS.gcalConfig, gcalConfig);
+            if (!isMemberRole()) scheduleCloudPush();
+            updateGcalHeaderBadge();
+        }
+
+        function isGcalApiConnected() {
+            return !!(gcalAccessToken && Date.now() < gcalTokenExpiresAt - 30000);
+        }
+
+        function getDetectedTimeZone() {
+            try {
+                return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Makassar';
+            } catch (e) {
+                return 'Asia/Makassar';
+            }
+        }
+
+        function pad2(n) {
+            return String(n).padStart(2, '0');
+        }
+
+        function formatDateCompactLocal(d) {
+            return `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}T${pad2(d.getHours())}${pad2(d.getMinutes())}00`;
+        }
+
+        function formatDateCompactUtc(d) {
+            return `${d.getUTCFullYear()}${pad2(d.getUTCMonth() + 1)}${pad2(d.getUTCDate())}T${pad2(d.getUTCHours())}${pad2(d.getUTCMinutes())}00Z`;
+        }
+
+        function getProjectEventTimes(proj) {
+            const dateStr = proj && proj.date ? proj.date : getTodayIso();
+            const timeStr = proj && /^\d{2}:\d{2}$/.test(proj.time || '') ? proj.time : '09:00';
+            const [y, m, d] = dateStr.split('-').map(n => parseInt(n, 10));
+            const [hh, mm] = timeStr.split(':').map(n => parseInt(n, 10));
+            const start = new Date(y, (m || 1) - 1, d || 1, hh || 0, mm || 0, 0);
+            // Durasi default 2 jam agar slot kalender rapi & menangani pergantian hari otomatis
+            const end = new Date(start.getTime() + 2 * 60 * 60 * 1000);
+            const tz = getDetectedTimeZone();
+            return {
+                tz,
+                start,
+                end,
+                startIsoLocal: `${start.getFullYear()}-${pad2(start.getMonth() + 1)}-${pad2(start.getDate())}T${pad2(start.getHours())}:${pad2(start.getMinutes())}:00`,
+                endIsoLocal: `${end.getFullYear()}-${pad2(end.getMonth() + 1)}-${pad2(end.getDate())}T${pad2(end.getHours())}:${pad2(end.getMinutes())}:00`,
+                startCompactLocal: formatDateCompactLocal(start),
+                endCompactLocal: formatDateCompactLocal(end),
+                startCompactUtc: formatDateCompactUtc(start),
+                endCompactUtc: formatDateCompactUtc(end)
+            };
+        }
+
+        function buildProjectGcalDescription(proj) {
+            const lines = [
+                `Status: ${proj.status || 'Terjadwal'}`,
+                proj.client ? `Klien: ${proj.client}` : '',
+                proj.location ? `Lokasi: ${proj.location}` : ''
+            ];
+
+            if (gcalConfig.includeFee) {
+                const feeVal = isMemberRole() ? getMemberFeeForProject(proj) : (Number(proj.fee) || 0);
+                lines.push(`${isMemberRole() ? 'Fee Saya' : 'Fee Projek'}: ${formatRupiah(feeVal)}`);
+                if (!isMemberRole() && Array.isArray(proj.freelancers) && proj.freelancers.length > 0) {
+                    const teamText = proj.freelancers
+                        .filter(f => f && f.name)
+                        .map(f => `${f.name}${f.role ? ' (' + f.role + ')' : ''} - ${formatRupiah(f.fee || 0)}${f.paid ? ' [Lunas]' : ' [Belum]'}`)
+                        .join('; ');
+                    if (teamText) lines.push(`Tim: ${teamText}`);
+                }
+            }
+
+            if (proj.notes) lines.push('', `Catatan: ${proj.notes}`);
+            lines.push('', `Cadangan otomatis JadwalKITA • ID: ${proj.id}`);
+            return lines.filter(l => l !== undefined && l !== null).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+        }
+
+        function buildGoogleCalendarUrl(proj) {
+            const t = getProjectEventTimes(proj);
+            const params = new URLSearchParams({
+                action: 'TEMPLATE',
+                text: `[JadwalKITA] ${proj.title || 'Projek'}`,
+                dates: `${t.startCompactLocal}/${t.endCompactLocal}`,
+                ctz: t.tz,
+                details: buildProjectGcalDescription(proj),
+                location: proj.location || ''
+            });
+            return `https://calendar.google.com/calendar/render?${params.toString()}`;
+        }
+
+        function openProjectInGoogleCalendar(projId) {
+            const p = projects.find(x => x.id === projId);
+            if (!p) return;
+            const url = buildGoogleCalendarUrl(p);
+            const win = window.open(url, '_blank', 'noopener,noreferrer');
+            if (!win) {
+                showToast('Popup diblokir browser. Klik tombol GCal pada kartu projek untuk membuka Google Calendar.', 'info');
+            } else {
+                showToast('Membuka Google Calendar — tekan Simpan di sana untuk mencadangkan.', 'info');
+            }
+        }
+
+        function openCurrentModalProjectInGcal() {
+            const id = document.getElementById('proj-id').value;
+            if (id) {
+                openProjectInGoogleCalendar(id);
+                return;
+            }
+            const tempProj = {
+                id: 'draft',
+                title: document.getElementById('proj-title').value.trim() || 'Projek Baru',
+                date: document.getElementById('proj-date').value || getTodayIso(),
+                time: document.getElementById('proj-time').value || '09:00',
+                client: document.getElementById('proj-client').value.trim(),
+                location: document.getElementById('proj-location').value.trim(),
+                fee: parseRibuan(document.getElementById('proj-fee').value),
+                status: document.getElementById('proj-status').value || 'Terjadwal',
+                notes: document.getElementById('proj-notes').value.trim(),
+                freelancers: modalFreelancerRows
+            };
+            const win = window.open(buildGoogleCalendarUrl(tempProj), '_blank', 'noopener,noreferrer');
+            if (!win) showToast('Popup diblokir browser. Izinkan popup atau simpan projek lalu klik GCal.', 'info');
+        }
+
+        function handleProjectGcalButton(projId) {
+            const p = projects.find(x => x.id === projId);
+            if (!p) return;
+            if (isGcalApiConnected() && !p.gcalEventId) {
+                syncSingleProjectToGcal(projId, { silent: false });
+            } else {
+                openProjectInGoogleCalendar(projId);
+            }
+        }
+
+        // --- EKSPOR CADANGAN .ICS (RFC 5545) ---
+        function icsEscape(str) {
+            return String(str ?? '')
+                .replace(/\\/g, '\\\\')
+                .replace(/;/g, '\\;')
+                .replace(/,/g, '\\,')
+                .replace(/\r?\n/g, '\\n');
+        }
+
+        function icsFoldLine(line) {
+            if (line.length <= 72) return line;
+            const chunks = [];
+            for (let i = 0; i < line.length; i += 72) {
+                chunks.push((i === 0 ? '' : ' ') + line.slice(i, i + 72));
+            }
+            return chunks.join('\r\n');
+        }
+
+        function buildProjectIcsBlock(proj) {
+            const t = getProjectEventTimes(proj);
+            const dtStamp = formatDateCompactUtc(new Date());
+            const summary = `[JadwalKITA] ${proj.title || 'Projek'}`;
+            const desc = buildProjectGcalDescription(proj);
+            const offset = typeof proj.reminderOffset === 'number' ? proj.reminderOffset : defaultReminderOffset;
+
+            const lines = [
+                'BEGIN:VEVENT',
+                icsFoldLine(`UID:${proj.id}@jadwalkita.app`),
+                `DTSTAMP:${dtStamp}`,
+                `DTSTART:${t.startCompactUtc}`,
+                `DTEND:${t.endCompactUtc}`,
+                icsFoldLine(`SUMMARY:${icsEscape(summary)}`),
+                icsFoldLine(`DESCRIPTION:${icsEscape(desc)}`),
+                proj.location ? icsFoldLine(`LOCATION:${icsEscape(proj.location)}`) : '',
+                'STATUS:CONFIRMED'
+            ].filter(Boolean);
+
+            if (offset >= 0 && offset <= 40320) {
+                const trigger = offset === 0 ? 'PT0M' : `-PT${offset}M`;
+                lines.push(
+                    'BEGIN:VALARM',
+                    `TRIGGER:${trigger}`,
+                    'ACTION:DISPLAY',
+                    icsFoldLine(`DESCRIPTION:Pengingat: ${icsEscape(proj.title || 'Projek')}`),
+                    'END:VALARM'
+                );
+            }
+            lines.push('END:VEVENT');
+            return lines.join('\r\n');
+        }
+
+        function exportProjectsIcs(singleId = '') {
+            const targetList = singleId ? projects.filter(p => p.id === singleId) : projects.filter(p => !!p.date);
+            if (targetList.length === 0) {
+                showToast('Belum ada projek bertanggal untuk diekspor.', 'info');
+                return;
+            }
+            const calLines = [
+                'BEGIN:VCALENDAR',
+                'VERSION:2.0',
+                'PRODID:-//JadwalKITA//Backup Projek//ID',
+                'CALSCALE:GREGORIAN',
+                'METHOD:PUBLISH',
+                'X-WR-CALNAME:JadwalKITA Projek',
+                ...targetList.map(p => buildProjectIcsBlock(p)),
+                'END:VCALENDAR'
+            ];
+            const blob = new Blob([calLines.join('\r\n') + '\r\n'], { type: 'text/calendar;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = singleId
+                ? `jadwalkita-projek-${singleId}.ics`
+                : `jadwalkita-semua-projek-${getTodayIso()}.ics`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast(`${targetList.length} projek diekspor ke file .ics! Siap di-import ke Google Calendar.`, 'success');
+        }
+
+        // --- GOOGLE IDENTITY SERVICES & CALENDAR API v3 ---
+        function loadGsiScript() {
+            if (window.google && window.google.accounts && window.google.accounts.oauth2) {
+                return Promise.resolve();
+            }
+            if (gcalGsiLoadPromise) return gcalGsiLoadPromise;
+            gcalGsiLoadPromise = new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = 'https://accounts.google.com/gsi/client';
+                script.async = true;
+                script.defer = true;
+                script.onload = () => resolve();
+                script.onerror = () => {
+                    gcalGsiLoadPromise = null;
+                    reject(new Error('Gagal memuat Google Identity Services. Periksa koneksi internet.'));
+                };
+                document.head.appendChild(script);
+            });
+            return gcalGsiLoadPromise;
+        }
+
+        function readGcalFormIntoConfig() {
+            const cidEl = document.getElementById('gcal-client-id');
+            const calEl = document.getElementById('gcal-calendar-id');
+            const autoEl = document.getElementById('gcal-auto-sync');
+            const feeEl = document.getElementById('gcal-include-fee');
+            const openEl = document.getElementById('gcal-open-on-save');
+            const prevClientId = gcalConfig.clientId;
+            if (cidEl) gcalConfig.clientId = cidEl.value.trim();
+            if (calEl) gcalConfig.calendarId = calEl.value.trim() || 'primary';
+            if (autoEl) gcalConfig.autoSync = !!autoEl.checked;
+            if (feeEl) gcalConfig.includeFee = !!feeEl.checked;
+            if (openEl) gcalConfig.openOnSave = !!openEl.checked;
+            if (prevClientId !== gcalConfig.clientId) {
+                gcalTokenClient = null;
+                gcalAccessToken = '';
+                gcalTokenExpiresAt = 0;
+            }
+        }
+
+        function saveGcalSettings(event) {
+            event.preventDefault();
+            readGcalFormIntoConfig();
+            if (gcalConfig.clientId && !gcalConfig.clientId.includes('.apps.googleusercontent.com')) {
+                showToast('Format Client ID biasanya berakhiran ".apps.googleusercontent.com". Periksa kembali ya.', 'info');
+            }
+            saveGcalConfigLocal();
+            updateGcalUi();
+            showToast('Pengaturan Google Calendar disimpan!', 'success');
+        }
+
+        function toggleGcalOpenOnSave(checked) {
+            gcalConfig.openOnSave = !!checked;
+            saveGcalConfigLocal();
+            updateGcalUi();
+        }
+
+        async function connectGoogleCalendar(options = {}) {
+            readGcalFormIntoConfig();
+            if (!gcalConfig.clientId) {
+                showToast('Masukkan Google OAuth Client ID terlebih dahulu (lihat panduan).', 'error');
+                document.getElementById('gcal-client-id')?.focus();
+                return;
+            }
+            saveGcalConfigLocal();
+
+            const btn = document.getElementById('gcal-connect-btn');
+            const prevHtml = btn ? btn.innerHTML : '';
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<span>Menghubungkan...</span>';
+            }
+
+            try {
+                await loadGsiScript();
+                if (!gcalTokenClient) {
+                    gcalTokenClient = window.google.accounts.oauth2.initTokenClient({
+                        client_id: gcalConfig.clientId,
+                        scope: 'https://www.googleapis.com/auth/calendar.events',
+                        callback: (resp) => {
+                            if (resp && resp.error) {
+                                showToast(`Izin Google gagal: ${resp.error}`, 'error');
+                                updateGcalUi();
+                                return;
+                            }
+                            if (resp && resp.access_token) {
+                                gcalAccessToken = resp.access_token;
+                                const expSec = Number(resp.expires_in) || 3500;
+                                gcalTokenExpiresAt = Date.now() + expSec * 1000;
+                                updateGcalUi();
+                                showToast('Google Calendar terhubung! Projek siap tersinkron otomatis.', 'success');
+                                if (typeof options.afterConnect === 'function') options.afterConnect();
+                            }
+                        },
+                        error_callback: () => {
+                            showToast('Jendela login Google ditutup atau diblokir.', 'info');
+                            updateGcalUi();
+                        }
+                    });
+                }
+                gcalTokenClient.requestAccessToken({ prompt: gcalAccessToken ? '' : 'consent' });
+            } catch (err) {
+                showToast(err.message || 'Gagal menghubungkan ke Google Calendar.', 'error');
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = prevHtml;
+                }
+            }
+        }
+
+        function disconnectGoogleCalendar() {
+            const oldToken = gcalAccessToken;
+            gcalAccessToken = '';
+            gcalTokenExpiresAt = 0;
+            try {
+                if (oldToken && window.google?.accounts?.oauth2?.revoke) {
+                    window.google.accounts.oauth2.revoke(oldToken, () => {});
+                }
+            } catch (e) {}
+            updateGcalUi();
+            showToast('Sesi Google Calendar diputus.', 'info');
+        }
+
+        async function gcalApiRequest(path, options = {}) {
+            if (!isGcalApiConnected()) {
+                throw new Error('NOT_CONNECTED');
+            }
+            const calId = encodeURIComponent(gcalConfig.calendarId || 'primary');
+            const url = `https://www.googleapis.com/calendar/v3/calendars/${calId}${path}`;
+            const res = await fetch(url, {
+                ...options,
+                headers: {
+                    Authorization: `Bearer ${gcalAccessToken}`,
+                    'Content-Type': 'application/json',
+                    ...(options.headers || {})
+                }
+            });
+            if (res.status === 401) {
+                gcalAccessToken = '';
+                gcalTokenExpiresAt = 0;
+                updateGcalUi();
+                throw new Error('TOKEN_EXPIRED');
+            }
+            if (res.status === 204) return null;
+            if (!res.ok) {
+                const errText = await res.text().catch(() => '');
+                const err = new Error(`GCAL_${res.status}: ${errText}`);
+                err.status = res.status;
+                throw err;
+            }
+            return res.json();
+        }
+
+        function buildGcalApiPayload(proj) {
+            const t = getProjectEventTimes(proj);
+            const offset = typeof proj.reminderOffset === 'number' ? proj.reminderOffset : defaultReminderOffset;
+            const reminders = offset >= 0 && offset <= 40320
+                ? { useDefault: false, overrides: [{ method: 'popup', minutes: offset }] }
+                : { useDefault: false, overrides: [] };
+
+            return {
+                summary: `[JadwalKITA] ${proj.title || 'Projek'}`,
+                location: proj.location || '',
+                description: buildProjectGcalDescription(proj),
+                start: { dateTime: t.startIsoLocal, timeZone: t.tz },
+                end: { dateTime: t.endIsoLocal, timeZone: t.tz },
+                reminders,
+                extendedProperties: {
+                    private: {
+                        jadwalkitaProjectId: String(proj.id || '')
+                    }
+                }
+            };
+        }
+
+        async function syncSingleProjectToGcal(projId, opts = {}) {
+            const proj = projects.find(p => p.id === projId);
+            if (!proj || !proj.date) return false;
+            if (!isGcalApiConnected()) return false;
+
+            const payload = buildGcalApiPayload(proj);
+            try {
+                let res;
+                if (proj.gcalEventId) {
+                    try {
+                        res = await gcalApiRequest(`/events/${encodeURIComponent(proj.gcalEventId)}`, {
+                            method: 'PATCH',
+                            body: JSON.stringify(payload)
+                        });
+                    } catch (err) {
+                        // Jika event sudah dihapus manual di Google Calendar, buat ulang
+                        if (err.status === 404 || err.status === 410) {
+                            res = await gcalApiRequest('/events', {
+                                method: 'POST',
+                                body: JSON.stringify(payload)
+                            });
+                        } else {
+                            throw err;
+                        }
+                    }
+                } else {
+                    res = await gcalApiRequest('/events', {
+                        method: 'POST',
+                        body: JSON.stringify(payload)
+                    });
+                }
+
+                if (res && res.id) {
+                    proj.gcalEventId = res.id;
+                    proj.gcalSyncedAt = Date.now();
+                    if (!opts.deferSave) {
+                        saveLocalData();
+                        renderCalendar();
+                        renderProjects();
+                        updateGcalUi();
+                    }
+                    if (!opts.silent) {
+                        showToast(`"${proj.title}" tersinkron ke Google Calendar!`, 'success');
+                    }
+                    return true;
+                }
+                return false;
+            } catch (err) {
+                if (!opts.silent) {
+                    if (err.message === 'TOKEN_EXPIRED') {
+                        showToast('Sesi Google habis. Klik GCal → Hubungkan Google untuk lanjut sync.', 'error');
+                    } else {
+                        showToast(`Gagal sync Google Calendar: ${err.status || err.message}`, 'error');
+                    }
+                }
+                return false;
+            }
+        }
+
+        async function deleteEventFromGcal(eventId) {
+            if (!eventId || !isGcalApiConnected()) return;
+            try {
+                await gcalApiRequest(`/events/${encodeURIComponent(eventId)}`, { method: 'DELETE' });
+                showToast('Event di Google Calendar ikut dihapus.', 'info');
+            } catch (err) {
+                if (err.status !== 404 && err.status !== 410) {
+                    showToast('Projek terhapus lokal, tetapi event GCal belum terhapus otomatis.', 'info');
+                }
+            }
+        }
+
+        async function syncAllProjectsToGcal() {
+            if (gcalSyncInProgress) return;
+            if (!isGcalApiConnected()) {
+                connectGoogleCalendar({ afterConnect: () => syncAllProjectsToGcal() });
+                return;
+            }
+            const upcomingOnly = !!document.getElementById('gcal-sync-upcoming-only')?.checked;
+            const list = projects.filter(p => p.date && (!upcomingOnly || !isDatePast(p.date)));
+            if (list.length === 0) {
+                showToast('Tidak ada projek yang perlu disinkronkan.', 'info');
+                return;
+            }
+
+            gcalSyncInProgress = true;
+            const progressEl = document.getElementById('gcal-sync-progress');
+            const syncBtn = document.getElementById('gcal-sync-all-btn');
+            if (syncBtn) syncBtn.disabled = true;
+            if (progressEl) {
+                progressEl.classList.remove('hidden');
+                progressEl.textContent = `Menyinkronkan 0 / ${list.length} projek...`;
+            }
+
+            let okCount = 0;
+            try {
+                for (let i = 0; i < list.length; i++) {
+                    if (progressEl) progressEl.textContent = `Menyinkronkan ${i + 1} / ${list.length} projek...`;
+                    const ok = await syncSingleProjectToGcal(list[i].id, { silent: true, deferSave: true });
+                    if (ok) okCount++;
+                    await new Promise(r => setTimeout(r, 120));
+                }
+                saveLocalData();
+                renderCalendar();
+                renderProjects();
+                updateGcalUi();
+                if (progressEl) progressEl.textContent = `Selesai! ${okCount} dari ${list.length} projek berhasil disinkronkan.`;
+                showToast(`Sinkron selesai: ${okCount}/${list.length} projek masuk Google Calendar!`, okCount > 0 ? 'success' : 'error');
+            } finally {
+                gcalSyncInProgress = false;
+                if (syncBtn) syncBtn.disabled = false;
+            }
+        }
+
+        function updateGcalHeaderBadge() {
+            const connected = isGcalApiConnected();
+            const dot = document.getElementById('proj-gcal-dot');
+            if (dot) {
+                dot.className = `w-2 h-2 rounded-full ${connected ? 'bg-emerald-400' : (gcalConfig.clientId ? 'bg-teal-400' : 'bg-amber-400')}`;
+            }
+            const pBadge = document.getElementById('profile-gcal-badge');
+            if (pBadge) {
+                if (connected) {
+                    pBadge.textContent = 'API Terhubung';
+                    pBadge.className = 'jk-badge-green px-2 py-0.5 rounded-full text-[10px] font-bold';
+                } else if (gcalConfig.clientId) {
+                    pBadge.textContent = 'Siap Dihubungkan';
+                    pBadge.className = 'jk-badge-toska px-2 py-0.5 rounded-full text-[10px] font-bold';
+                } else {
+                    pBadge.textContent = 'Mode Instan';
+                    pBadge.className = 'jk-badge-warn px-2 py-0.5 rounded-full text-[10px] font-bold';
+                }
+            }
+        }
+
+        function updateGcalUi() {
+            updateGcalHeaderBadge();
+            const connected = isGcalApiConnected();
+            const badge = document.getElementById('gcal-status-badge');
+            const detail = document.getElementById('gcal-status-detail');
+            const disconnectBtn = document.getElementById('gcal-disconnect-btn');
+            const connectBtn = document.getElementById('gcal-connect-btn');
+            const countEl = document.getElementById('gcal-synced-count');
+
+            if (badge && detail) {
+                if (connected) {
+                    badge.textContent = 'API Terhubung';
+                    badge.className = 'jk-badge-green px-2.5 py-1 rounded-full text-[10px] font-bold shrink-0';
+                    detail.textContent = `Otomatisasi ${gcalConfig.autoSync ? 'AKTIF' : 'nonaktif sementara'} ke kalender "${gcalConfig.calendarId || 'primary'}".`;
+                } else if (gcalConfig.clientId) {
+                    badge.textContent = 'Siap Dihubungkan';
+                    badge.className = 'jk-badge-toska px-2.5 py-1 rounded-full text-[10px] font-bold shrink-0';
+                    detail.textContent = 'Client ID sudah diisi. Klik "Hubungkan Google" untuk mengaktifkan sesi auto-sync.';
+                } else {
+                    badge.textContent = 'Mode Instan';
+                    badge.className = 'jk-badge-warn px-2.5 py-1 rounded-full text-[10px] font-bold shrink-0';
+                    detail.textContent = 'Tanpa setting API: gunakan tombol GCal & unduh cadangan .ics kapan saja.';
+                }
+            }
+            if (disconnectBtn) disconnectBtn.classList.toggle('hidden', !connected);
+            if (connectBtn) {
+                connectBtn.innerHTML = `${renderInlineSvgIcon('calendar-check', 'w-3.5 h-3.5')}<span>${connected ? 'Perbarui Sesi' : 'Hubungkan Google'}</span>`;
+            }
+            if (countEl) {
+                const syncedCount = projects.filter(p => !!p.gcalEventId).length;
+                countEl.textContent = `${syncedCount} / ${projects.length} projek tersinkron ke Google Calendar`;
+            }
+        }
+
+        function updateProjectModalGcalBar(projId = '') {
+            const cb = document.getElementById('proj-open-gcal');
+            const labelText = document.getElementById('proj-gcal-label-text');
+            const autoBadge = document.getElementById('proj-gcal-auto-badge');
+            const openNowBtn = document.getElementById('proj-open-gcal-now-btn');
+            const autoActive = isGcalApiConnected() && gcalConfig.autoSync;
+
+            if (autoBadge) autoBadge.classList.toggle('hidden', !autoActive);
+            if (cb) {
+                cb.checked = autoActive ? true : !!gcalConfig.openOnSave;
+                cb.disabled = autoActive;
+            }
+            if (labelText) {
+                labelText.textContent = autoActive
+                    ? 'Tersinkron otomatis ke Google Calendar'
+                    : 'Buka Google Calendar saat simpan projek';
+            }
+            if (openNowBtn) {
+                openNowBtn.classList.toggle('hidden', !projId);
+            }
+        }
+
+        function openGcalModal() {
+            const cidEl = document.getElementById('gcal-client-id');
+            const calEl = document.getElementById('gcal-calendar-id');
+            const autoEl = document.getElementById('gcal-auto-sync');
+            const feeEl = document.getElementById('gcal-include-fee');
+            const openEl = document.getElementById('gcal-open-on-save');
+            const progEl = document.getElementById('gcal-sync-progress');
+
+            if (cidEl) cidEl.value = gcalConfig.clientId || DEFAULT_GCAL_CLIENT_ID;
+            if (calEl) calEl.value = gcalConfig.calendarId || 'primary';
+            if (autoEl) autoEl.checked = gcalConfig.autoSync !== false;
+            if (feeEl) feeEl.checked = gcalConfig.includeFee !== false;
+            if (openEl) openEl.checked = !!gcalConfig.openOnSave;
+            if (progEl) progEl.classList.add('hidden');
+
+            updateGcalUi();
+            document.getElementById('gcal-modal').classList.remove('hidden');
+            refreshIcons();
+        }
+
+        function closeGcalModal() {
+            document.getElementById('gcal-modal').classList.add('hidden');
         }
 
         // --- PEMASUKAN LAIN (MANUAL) ---
@@ -3075,7 +3967,7 @@
                 document.getElementById('inc-title').value = inc.title || '';
                 document.getElementById('inc-date').value = inc.date || '';
                 document.getElementById('inc-category').value = inc.category || 'Jualan';
-                document.getElementById('inc-amount').value = inc.amount || 0;
+                document.getElementById('inc-amount').value = formatRibuan(inc.amount || 0);
                 document.getElementById('inc-notes').value = inc.notes || '';
             } else {
                 document.getElementById('income-modal-title').textContent = 'Tambah Pemasukan';
@@ -3099,7 +3991,7 @@
                 title: document.getElementById('inc-title').value.trim(),
                 date: document.getElementById('inc-date').value,
                 category: document.getElementById('inc-category').value,
-                amount: Number(document.getElementById('inc-amount').value) || 0,
+                amount: parseRibuan(document.getElementById('inc-amount').value),
                 notes: document.getElementById('inc-notes').value.trim()
             };
             if (id) {
@@ -3178,7 +4070,7 @@
                 document.getElementById('exp-title').value = e.title || '';
                 document.getElementById('exp-date').value = e.date || '';
                 document.getElementById('exp-category').value = e.category || 'Operasional';
-                document.getElementById('exp-amount').value = e.amount || 0;
+                document.getElementById('exp-amount').value = formatRibuan(e.amount || 0);
                 document.getElementById('exp-notes').value = e.notes || '';
             } else {
                 document.getElementById('expense-modal-title').textContent = 'Tambah Pengeluaran';
@@ -3201,7 +4093,7 @@
                 title: document.getElementById('exp-title').value.trim(),
                 date: document.getElementById('exp-date').value,
                 category: document.getElementById('exp-category').value,
-                amount: Number(document.getElementById('exp-amount').value) || 0,
+                amount: parseRibuan(document.getElementById('exp-amount').value),
                 notes: document.getElementById('exp-notes').value.trim()
             };
             if (id) {
@@ -3324,7 +4216,7 @@
             document.getElementById('ta-project-subtitle').textContent = `${p.title} • ${formatTanggalIndo(p.date)}`;
             document.getElementById('ta-name').value = f.name || '';
             document.getElementById('ta-role').value = f.role || '';
-            document.getElementById('ta-fee').value = Number(f.fee) || 0;
+            document.getElementById('ta-fee').value = formatRibuan(f.fee || 0);
             document.getElementById('ta-email').value = f.email || '';
             document.getElementById('ta-paid').value = f.paid ? 'true' : 'false';
             document.getElementById('team-assignment-modal').classList.remove('hidden');
@@ -3345,7 +4237,7 @@
                 ...p.freelancers[fIdx],
                 name: document.getElementById('ta-name').value.trim(),
                 role: document.getElementById('ta-role').value.trim(),
-                fee: Number(document.getElementById('ta-fee').value) || 0,
+                fee: parseRibuan(document.getElementById('ta-fee').value),
                 email: normalizeEmail(document.getElementById('ta-email').value),
                 paid: document.getElementById('ta-paid').value === 'true'
             };
@@ -3555,7 +4447,7 @@
                 document.getElementById('fl-id').value = f.id;
                 document.getElementById('fl-name').value = f.name || '';
                 document.getElementById('fl-role').value = f.role || '';
-                document.getElementById('fl-rate').value = f.rate || 0;
+                document.getElementById('fl-rate').value = Number(f.rate) > 0 ? formatRibuan(f.rate) : '';
                 document.getElementById('fl-phone').value = f.phone || '';
                 document.getElementById('fl-email').value = f.email || '';
             } else {
@@ -3577,7 +4469,7 @@
                 id: id || uid('fl'),
                 name: document.getElementById('fl-name').value.trim(),
                 role: document.getElementById('fl-role').value.trim(),
-                rate: Number(document.getElementById('fl-rate').value) || 0,
+                rate: parseRibuan(document.getElementById('fl-rate').value),
                 phone: document.getElementById('fl-phone').value.trim(),
                 email: normalizeEmail(document.getElementById('fl-email').value)
             };
@@ -3804,6 +4696,7 @@
         function openProfileModal(focusSection = '') {
             applyRoleUi();
             updateNotifBadge();
+            updateGcalHeaderBadge();
             document.getElementById('default-reminder-select').value = String(defaultReminderOffset);
             toggleProfileEdit(false);
             document.getElementById('profile-modal').classList.remove('hidden');
@@ -3947,7 +4840,7 @@
         function exportBackupJson() {
             const payload = {
                 exportedAt: new Date().toISOString(),
-                projects, incomes, expenses, freelancers, members, localUsers, reportNotes, defaultReminderOffset
+                projects, incomes, expenses, freelancers, members, localUsers, reportNotes, defaultReminderOffset, gcalConfig
             };
             const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
@@ -3979,6 +4872,14 @@
                     if (typeof data.defaultReminderOffset === 'number') {
                         defaultReminderOffset = data.defaultReminderOffset;
                         try { localStorage.setItem(KEYS.defaultReminder, String(defaultReminderOffset)); } catch (e) {}
+                    }
+                    if (data.gcalConfig && typeof data.gcalConfig === 'object') {
+                        gcalConfig = {
+                            ...gcalConfig,
+                            ...data.gcalConfig,
+                            clientId: String(data.gcalConfig.clientId || '').trim() || gcalConfig.clientId || DEFAULT_GCAL_CLIENT_ID
+                        };
+                        safeWriteJson(KEYS.gcalConfig, gcalConfig);
                     }
                     saveLocalData();
                     renderAll();
@@ -4078,6 +4979,10 @@
             quickDemoLogin,
             togglePasswordVisibility,
             toggleMemberRowPassword,
+            formatRibuan,
+            parseRibuan,
+            handleMoneyInput,
+            handleMoneyKeydown,
             switchTab,
             toggleTheme,
             toggleSearchBar,
@@ -4095,6 +5000,18 @@
             saveProject,
             deleteProject,
             deleteProjectFromModal,
+            openGcalModal,
+            closeGcalModal,
+            saveGcalSettings,
+            toggleGcalOpenOnSave,
+            connectGoogleCalendar,
+            disconnectGoogleCalendar,
+            syncAllProjectsToGcal,
+            syncSingleProjectToGcal,
+            exportProjectsIcs,
+            openProjectInGoogleCalendar,
+            openCurrentModalProjectInGcal,
+            handleProjectGcalButton,
             setIncFilter,
             openIncomeModal,
             closeIncomeModal,
