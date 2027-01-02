@@ -368,13 +368,30 @@
 
             <!-- Form Login / Daftar -->
             <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="space-y-3">
+                <div id="auth-error-box" class="hidden px-3 py-2.5 rounded-xl text-[11px] font-semibold leading-relaxed" role="alert"></div>
                 <div id="auth-name-wrap" class="hidden">
                     <label for="auth-name" class="block text-[11px] font-semibold jk-text-soft mb-1">Nama Lengkap</label>
                     <input id="auth-name" type="text" placeholder="Contoh: Budi Santoso" class="jk-input w-full px-3.5 py-2.5 rounded-xl text-sm">
                 </div>
                 <div>
-                    <label for="auth-email" class="block text-[11px] font-semibold jk-text-soft mb-1">Email</label>
-                    <input id="auth-email" type="email" required placeholder="nama@email.com" autocomplete="email" class="jk-input w-full px-3.5 py-2.5 rounded-xl text-sm">
+                    <label for="edit-mem-email" class="block text-[11px] font-semibold jk-text-soft mb-1">Email Login * <span id="edit-mem-email-note" class="jk-text-muted font-normal"></span></label>
+                    <input id="edit-mem-email" type="email" required class="jk-input w-full px-3 py-2 rounded-xl text-xs">
+                </div>
+                <div id="edit-mem-cloud-pw-warn" class="hidden jk-badge-toska rounded-2xl p-3 space-y-2">
+                    <p class="text-[10.5px] leading-relaxed">Akun ini sudah tersambung ke <strong>Firebase</strong>. Mengubah kolom password di bawah <strong>tidak</strong> mengubah password login Firebase asli — gunakan tombol reset email agar Anggota bisa membuat password baru.</p>
+                    <button type="button" onclick="sendMemberResetPasswordFromEditModal()" class="jk-btn-primary w-full py-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 cursor-pointer">
+                        <i data-lucide="mail" class="w-3.5 h-3.5"></i><span>Kirim Link Reset Sandi Firebase</span>
+                    </button>
+                </div>
+                <div>
+                    <label for="edit-mem-password" class="block text-[11px] font-semibold jk-text-soft mb-1">Password Catatan Lokal (min. 6, opsional)</label>
+                    <div class="relative">
+                        <input id="edit-mem-password" type="password" minlength="6" placeholder="Kosongkan jika tidak mengubah catatan lokal" class="jk-input w-full pl-3 pr-10 py-2 rounded-xl text-xs">
+                        <button type="button" id="edit-mem-password-eye" onclick="togglePasswordVisibility('edit-mem-password', this)" class="pw-eye-btn absolute right-0.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg transition cursor-pointer" title="Lihat password" aria-pressed="false">
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>
+                        </button>
+                    </div>
+                    <p class="text-[10px] jk-text-muted mt-1">Hanya catatan di perangkat Owner (digunakan jika akun masih lokal atau untuk tombol <strong>Sambungkan Firebase</strong>).</p>
                 </div>
                 <div>
                     <div class="flex items-center justify-between gap-2 mb-1">
@@ -1622,6 +1639,7 @@
         let cloudAuth = null;
         let secondaryAuth = null;
         let secondaryDb = null;
+        let secondaryAuthReadyPromise = null;
         let cloudUser = null;
         let cloudReady = false;
         let cloudUnsubscribers = [];
@@ -2322,26 +2340,64 @@
                 const secondaryApp = existingApps.find(a => a.name === 'jk_member_creator') || appMod.initializeApp(cfg, 'jk_member_creator');
                 secondaryAuth = authMod.getAuth(secondaryApp);
                 secondaryDb = fsMod.getFirestore(secondaryApp);
-                if (authMod.setPersistence && authMod.inMemoryPersistence) {
-                    authMod.setPersistence(secondaryAuth, authMod.inMemoryPersistence).catch(() => {});
-                }
+                secondaryAuthReadyPromise = (authMod.setPersistence && authMod.inMemoryPersistence)
+                    ? authMod.setPersistence(secondaryAuth, authMod.inMemoryPersistence).catch(() => {})
+                    : Promise.resolve();
 
                 cloudReady = true;
                 updateCloudStatusUi('Firebase Auth & Firestore Aktif (jadwal-kita-b90b9)', true);
 
-                authMod.onAuthStateChanged(cloudAuth, user => {
-                    cloudUser = user;
-                    updateOwnerCloudBadge();
-                    if (currentSession && !isLocalDemoSession()) {
-                        renderOwnerMembers();
-                        if (user) startWorkspaceCloudListener();
-                    }
+                // Tunggu status sesi Firebase awal maksimal 1,5 detik agar tombol Owner langsung siap saat app dimuat
+                await new Promise(resolve => {
+                    let resolvedInitial = false;
+                    const timer = setTimeout(() => {
+                        if (!resolvedInitial) { resolvedInitial = true; resolve(); }
+                    }, 1500);
+                    authMod.onAuthStateChanged(cloudAuth, user => {
+                        cloudUser = user;
+                        updateOwnerCloudBadge();
+                        if (!resolvedInitial) {
+                            resolvedInitial = true;
+                            clearTimeout(timer);
+                            resolve();
+                        }
+                        if (currentSession && !isLocalDemoSession()) {
+                            renderOwnerMembers();
+                            if (user) startWorkspaceCloudListener();
+                        }
+                    });
                 });
                 return true;
             } catch (e) {
                 cloudReady = false;
                 updateCloudStatusUi('Mode Lokal (Koneksi cloud tidak tersedia)', false);
                 return false;
+            }
+        }
+
+        // Menyelaraskan memberUid pada daftar projek lokal ketika anggota berhasil tersambung ke Firebase
+        function syncMemberUidInProjects(memberObj) {
+            if (!memberObj || !isRealFirebaseUid(memberObj.uid)) return;
+            const em = normalizeEmail(memberObj.email);
+            const nm = String(memberObj.name || '').trim().toLowerCase();
+            let changed = false;
+            projects.forEach(p => {
+                if (!Array.isArray(p.freelancers)) return;
+                p.freelancers.forEach(f => {
+                    const fe = normalizeEmail(f.email);
+                    const fn = String(f.name || '').trim().toLowerCase();
+                    if ((em && fe === em) || (!fe && nm && fn === nm)) {
+                        if (f.memberUid !== memberObj.uid || !f.email) {
+                            f.memberUid = memberObj.uid;
+                            if (!f.email && em) f.email = em;
+                            changed = true;
+                        }
+                    }
+                });
+            });
+            if (changed) {
+                safeWriteJson(KEYS.projects, projects);
+                scheduleCloudPush();
             }
         }
 
@@ -2353,11 +2409,16 @@
             const wsId = getWorkspaceId();
             if (!wsId) throw new Error('NO_WORKSPACE');
 
+            if (secondaryAuthReadyPromise) {
+                await secondaryAuthReadyPromise;
+            }
+
             const { createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile, signOut } = authModRef;
             const { doc, getDoc, setDoc } = fsModRef;
 
             let linkedExisting = false;
             let memberUid = '';
+            let authReadyForUser = false;
             const cleanEmail = normalizeEmail(email);
             const cleanName = String(name || '').trim() || cleanEmail.split('@')[0];
             const cleanRole = String(role || '').trim() || 'Anggota';
@@ -2366,6 +2427,7 @@
                 let cred = null;
                 try {
                     cred = await createUserWithEmailAndPassword(secondaryAuth, cleanEmail, password);
+                    authReadyForUser = true;
                     if (updateProfile && cred.user) {
                         await updateProfile(cred.user, { displayName: cleanName }).catch(() => {});
                     }
@@ -2375,6 +2437,7 @@
                         try {
                             cred = await signInWithEmailAndPassword(secondaryAuth, cleanEmail, password);
                             linkedExisting = true;
+                            authReadyForUser = true;
                         } catch (signInErr) {
                             const errObj = new Error('Email sudah terdaftar di Firebase dengan password berbeda. Gunakan password asli akun tersebut atau pakai email lain.');
                             errObj.code = 'EMAIL_IN_USE_WRONG_PW';
@@ -2396,9 +2459,12 @@
                 }
 
                 memberUid = cred.user.uid;
+                // Pastikan token Auth segar sebelum menulis dokumen profil ke Firestore
+                if (cred.user && cred.user.getIdToken) {
+                    await cred.user.getIdToken(true).catch(() => {});
+                }
 
-                // Tulis dokumen profil di /users/{memberUid} sebagai 'member' (BUKAN 'user') memakai sesi secondaryAuth
-                await setDoc(doc(secondaryDb, 'users', memberUid), {
+                const memberUserProfile = {
                     uid: memberUid,
                     email: cleanEmail,
                     name: cleanName,
@@ -2411,17 +2477,40 @@
                     ownerName: currentSession.name || 'Owner',
                     createdBy: wsId,
                     updatedAt: Date.now()
-                }, { merge: true });
+                };
+
+                // Tulis dokumen profil di /users/{memberUid} sebagai 'member' (BUKAN 'user') memakai sesi secondaryAuth
+                try {
+                    await setDoc(doc(secondaryDb, 'users', memberUid), memberUserProfile, { merge: true });
+                } catch (fsUserErr) {
+                    if (fsUserErr && fsUserErr.code === 'permission-denied') {
+                        const wrapped = new Error('Akun login Firebase berhasil dibuat, tetapi Firestore Rules menolak penulisan profil Anggota. Publish Rules terbaru lalu klik "Sambungkan Firebase".');
+                        wrapped.code = 'FIRESTORE_RULE_BLOCKED';
+                        wrapped.authCreated = authReadyForUser;
+                        throw wrapped;
+                    }
+                    throw fsUserErr;
+                }
 
                 // Tulis dokumen keanggotaan di /workspaces/{wsId}/members/{memberUid} memakai sesi Owner
-                await setDoc(doc(cloudDb, 'workspaces', wsId, 'members', memberUid), {
-                    uid: memberUid,
-                    name: cleanName,
-                    role: cleanRole,
-                    accountRole: 'member',
-                    email: cleanEmail,
-                    updatedAt: Date.now()
-                }, { merge: true });
+                try {
+                    await setDoc(doc(cloudDb, 'workspaces', wsId, 'members', memberUid), {
+                        uid: memberUid,
+                        name: cleanName,
+                        role: cleanRole,
+                        accountRole: 'member',
+                        email: cleanEmail,
+                        updatedAt: Date.now()
+                    }, { merge: true });
+                } catch (fsWsErr) {
+                    if (fsWsErr && fsWsErr.code === 'permission-denied') {
+                        const wrapped = new Error('Profil Anggota tersimpan, tetapi Firestore Rules menolak penulisan daftar members ruang kerja. Publish Rules terbaru lalu klik "Sambungkan Firebase".');
+                        wrapped.code = 'FIRESTORE_RULE_BLOCKED';
+                        wrapped.authCreated = authReadyForUser;
+                        throw wrapped;
+                    }
+                    throw fsWsErr;
+                }
 
                 return { uid: memberUid, linkedExisting };
             } finally {
@@ -2679,10 +2768,40 @@
         }
 
         // --- ROLE & AUTENTIKASI ---
-        function selectAuthRole(role) {
+        function setAuthInlineNotice(msg = '', type = 'error') {
+            const box = document.getElementById('auth-error-box');
+            if (!box) return;
+            if (!msg) {
+                box.classList.add('hidden');
+                box.textContent = '';
+                return;
+            }
+            const cls = type === 'success' ? 'jk-badge-green' : type === 'info' ? 'jk-badge-toska' : type === 'warn' ? 'jk-badge-warn' : 'jk-badge-danger';
+            box.className = `${cls} px-3 py-2.5 rounded-xl text-[11px] font-semibold leading-relaxed`;
+            box.textContent = msg;
+            box.classList.remove('hidden');
+        }
+
+        function findLocalMemberByEmail(email) {
+            const clean = normalizeEmail(email);
+            if (!clean) return null;
+            return members.find(m => normalizeEmail(m.email) === clean) || null;
+        }
+
+        function isAccountProfileMember(profile, uidVal) {
+            if (!profile) return false;
+            const roleVal = String(profile.role || '').toLowerCase();
+            const accRoleVal = String(profile.accountRole || '').toLowerCase();
+            if (roleVal === 'member' || accRoleVal === 'member') return true;
+            if (profile.ownerUid && uidVal && profile.ownerUid !== uidVal && roleVal !== 'owner' && roleVal !== 'user') return true;
+            return false;
+        }
+
+        function selectAuthRole(role, keepNotice = false) {
             const validRole = ['owner', 'user', 'member'].includes(role) ? role : 'owner';
             authRole = validRole;
             try { localStorage.setItem(KEYS.selectedRole, validRole); } catch (e) {}
+            if (!keepNotice) setAuthInlineNotice('');
 
             document.querySelectorAll('.auth-role-btn').forEach(btn => {
                 const isSelected = btn.getAttribute('data-role') === validRole;
@@ -2692,6 +2811,7 @@
 
             const descEl = document.getElementById('auth-role-desc');
             const modeTabs = document.getElementById('auth-mode-tabs');
+            const pwInput = document.getElementById('auth-password');
             if (descEl) {
                 if (validRole === 'owner') {
                     descEl.innerHTML = '<strong>Owner:</strong> Akses penuh kelola projek, keuangan, pemasukan, pengeluaran, laporan &amp; tambah akun anggota di tab <strong>Tim</strong>.';
@@ -2700,6 +2820,9 @@
                 } else {
                     descEl.innerHTML = '<strong>Anggota:</strong> Masuk memakai email &amp; password yang dibuat Owner di tab <strong>Tim</strong> untuk melihat jadwal &amp; fee Anda.';
                 }
+            }
+            if (pwInput) {
+                pwInput.placeholder = validRole === 'member' ? 'Password Anggota dari Owner' : 'Minimal 6 karakter';
             }
 
             if (validRole === 'member') {
@@ -2743,20 +2866,41 @@
         async function handleAuthSubmit(event) {
             event.preventDefault();
             loadLocalData();
+            setAuthInlineNotice('');
+
             const email = normalizeEmail(document.getElementById('auth-email').value);
             const password = document.getElementById('auth-password').value;
             const name = document.getElementById('auth-name').value.trim();
+            const localMember = findLocalMemberByEmail(email);
 
             if (!cloudReady || !cloudAuth || !authModRef || !fsModRef) {
                 if (authRole === 'member') {
-                    const m = members.find(x => normalizeEmail(x.email) === email && x.password === password);
-                    if (!m) { showToast('Email atau password Anggota tidak ditemukan secara lokal.', 'error'); return; }
-                    completeLogin({ role: 'member', id: m.id, memberId: m.id, name: m.name, email, isLocalDemo: true });
-                    showToast(`Selamat datang, ${m.name}!`, 'success');
+                    if (!localMember) {
+                        const msg = 'Email Anggota belum terdaftar di perangkat ini. Minta Owner menambahkan email Anda di tab Tim.';
+                        setAuthInlineNotice(msg, 'error');
+                        showToast(msg, 'error');
+                        return;
+                    }
+                    if (localMember.password !== password) {
+                        const msg = 'Password Anggota salah. Periksa kembali huruf besar/kecil atau minta Owner mengecek di tab Tim.';
+                        setAuthInlineNotice(msg, 'error');
+                        showToast(msg, 'error');
+                        return;
+                    }
+                    completeLogin({ role: 'member', id: localMember.id, memberId: localMember.id, name: localMember.name, email, isLocalDemo: true });
+                    showToast(`Selamat datang, ${localMember.name}!`, 'success');
+                    return;
+                }
+                if (localMember) {
+                    selectAuthRole('member', true);
+                    const msg = 'Email ini terdaftar sebagai Anggota dan wajib masuk melalui peran Anggota.';
+                    setAuthInlineNotice(msg, 'warn');
+                    showToast(msg, 'error');
                     return;
                 }
                 if (authMode === 'register') {
                     if (localUsers.some(u => normalizeEmail(u.email) === email)) {
+                        setAuthInlineNotice('Email sudah terdaftar secara lokal.', 'error');
                         showToast('Email sudah terdaftar secara lokal.', 'error');
                         return;
                     }
@@ -2768,7 +2912,18 @@
                     return;
                 }
                 const found = localUsers.find(u => normalizeEmail(u.email) === email && u.password === password);
-                if (!found) { showToast('Email atau password salah (mode lokal).', 'error'); return; }
+                if (!found) {
+                    setAuthInlineNotice('Email atau password salah (mode lokal).', 'error');
+                    showToast('Email atau password salah (mode lokal).', 'error');
+                    return;
+                }
+                if (found.role === 'member') {
+                    selectAuthRole('member', true);
+                    const msg = 'Akun ini terdaftar sebagai Anggota dan wajib masuk melalui peran Anggota.';
+                    setAuthInlineNotice(msg, 'warn');
+                    showToast(msg, 'error');
+                    return;
+                }
                 completeLogin({ role: found.role || authRole, id: found.id, name: found.name, email, isLocalDemo: true });
                 showToast(`Selamat datang, ${found.name}!`, 'success');
                 return;
@@ -2777,8 +2932,23 @@
             const { createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile, signOut } = authModRef;
             const { doc, getDoc, setDoc } = fsModRef;
 
+            const submitBtn = document.getElementById('auth-submit-btn');
+            const prevBtnHtml = submitBtn ? submitBtn.innerHTML : '';
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<span>Memeriksa akun...</span>';
+            }
+
             try {
                 if (authRole !== 'member' && authMode === 'register') {
+                    // Cegah email Anggota didaftarkan ulang sebagai Owner/User
+                    if (localMember) {
+                        selectAuthRole('member', true);
+                        const msg = 'Email ini sudah terdaftar sebagai Anggota. Gunakan peran Anggota untuk masuk.';
+                        setAuthInlineNotice(msg, 'warn');
+                        showToast(msg, 'error');
+                        return;
+                    }
                     const cred = await createUserWithEmailAndPassword(cloudAuth, email, password);
                     const uidVal = cred.user.uid;
                     const displayName = name || email.split('@')[0];
@@ -2816,41 +2986,56 @@
                 const userSnap = await getDoc(doc(cloudDb, 'users', uidVal));
                 const profile = userSnap.exists() ? (userSnap.data() || {}) : null;
                 const serverRole = profile ? (profile.role || profile.accountRole || '') : '';
+                const isServerMember = isAccountProfileMember(profile, uidVal);
 
-                // Akun yang tercatat sebagai 'member' di server Firebase WAJIB masuk sebagai Anggota
-                if (serverRole === 'member') {
-                    const wsId = profile.workspaceId || profile.ownerUid || '';
+                // WAJIB: Akun Anggota hanya boleh masuk melalui pilihan peran Anggota
+                if (isServerMember) {
+                    const wsId = (profile && (profile.workspaceId || profile.ownerUid)) || '';
+                    if (authRole !== 'member') {
+                        await signOut(cloudAuth);
+                        cloudUser = null;
+                        selectAuthRole('member', true);
+                        const msg = 'Email ini terdaftar sebagai Anggota dan wajib masuk melalui peran Anggota. Peran sudah dialihkan — silakan tekan "Masuk sebagai Anggota".';
+                        setAuthInlineNotice(msg, 'warn');
+                        showToast('Wajib masuk melalui peran Anggota.', 'error');
+                        return;
+                    }
                     if (!wsId) {
                         await signOut(cloudAuth);
                         cloudUser = null;
-                        showToast('Akun Anggota ini belum terhubung ke ruang kerja Owner. Minta Owner menyimpan ulang akun di tab Tim.', 'error');
+                        const msg = 'Akun Anggota ini belum terhubung ke ruang kerja Owner. Minta Owner menyimpan ulang akun di tab Tim.';
+                        setAuthInlineNotice(msg, 'error');
+                        showToast(msg, 'error');
                         return;
                     }
-                    if (authRole !== 'member') {
-                        showToast('Email ini terdaftar sebagai Anggota — masuk otomatis ke mode Anggota.', 'info');
-                    } else {
-                        showToast(`Selamat datang, ${profile.name || cred.user.displayName || email}!`, 'success');
-                    }
+                    showToast(`Selamat datang, ${(profile && profile.name) || cred.user.displayName || email}!`, 'success');
                     completeLogin({
                         role: 'member',
                         id: uidVal,
                         uid: uidVal,
                         workspaceId: wsId,
-                        ownerUid: profile.ownerUid || wsId,
-                        ownerEmail: profile.ownerEmail || '',
-                        name: profile.name || cred.user.displayName || email.split('@')[0],
+                        ownerUid: (profile && profile.ownerUid) || wsId,
+                        ownerEmail: (profile && profile.ownerEmail) || '',
+                        name: (profile && profile.name) || cred.user.displayName || email.split('@')[0],
                         email
                     });
                     return;
                 }
 
+                // Cegah akun Owner / User masuk lewat peran Anggota
                 if (authRole === 'member') {
                     await signOut(cloudAuth);
                     cloudUser = null;
                     if (!profile || !serverRole) {
-                        showToast('Akun ini belum tercatat sebagai Anggota di Firebase. Minta Owner menambahkan ulang email ini di tab Tim.', 'error');
+                        const msg = 'Akun ini ada di Firebase Auth, tetapi belum tercatat sebagai Anggota. Minta Owner menambahkan ulang email ini di tab Tim (atau klik "Sambungkan Firebase").';
+                        setAuthInlineNotice(msg, 'error');
+                        showToast(msg, 'error');
                     } else {
-                        showToast(`Akun ini terdaftar sebagai ${serverRole === 'owner' ? 'Owner' : 'User'}, bukan Anggota.`, 'error');
+                        selectAuthRole(serverRole === 'owner' ? 'owner' : 'user', true);
+                        const roleLbl = serverRole === 'owner' ? 'Owner' : 'User';
+                        const msg = `Akun ini terdaftar sebagai ${roleLbl}, bukan Anggota. Peran dialihkan ke ${roleLbl}.`;
+                        setAuthInlineNotice(msg, 'warn');
+                        showToast(msg, 'error');
                     }
                     return;
                 }
@@ -2871,216 +3056,78 @@
                 showToast(`Selamat datang, ${(profile && profile.name) || email}!`, 'success');
             } catch (err) {
                 const code = err && err.code ? err.code : '';
-                if (code === 'auth/email-already-in-use') showToast('Email sudah terdaftar. Silakan masuk.', 'error');
-                else if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') showToast('Email atau password salah.', 'error');
-                else showToast(`Gagal autentikasi: ${code || err.message}`, 'error');
-            }
-        }
-
-        function quickDemoLogin(role = 'owner') {
-            completeLogin({
-                role,
-                uid: 'local-demo',
-                workspaceId: 'local-demo',
-                name: role === 'owner' ? 'Owner JadwalKITA (Lokal)' : 'User JadwalKITA (Lokal)',
-                email: `${role}@jadwalkita.local`,
-                isLocalDemo: true
-            });
-            showToast('Masuk mode lokal (tidak tersinkron ke cloud).', 'info');
-        }
-
-        function completeLogin(session) {
-            currentSession = session;
-            safeWriteJson(KEYS.session, session);
-            document.getElementById('auth-screen').classList.add('hidden');
-            document.getElementById('app-shell').classList.remove('hidden');
-            applyRoleUi();
-            populateReportSelectors();
-            renderAll();
-            startWorkspaceCloudListener();
-            startReminderScheduler();
-            refreshIcons();
-        }
-
-        function openAuthScreen() {
-            stopCloudListeners();
-            document.getElementById('app-shell').classList.add('hidden');
-            document.getElementById('auth-screen').classList.remove('hidden');
-            document.getElementById('auth-form').reset();
-            resetPasswordVisibility('auth-password');
-            let savedRole = 'owner';
-            try { savedRole = localStorage.getItem(KEYS.selectedRole) || 'owner'; } catch (e) {}
-            selectAuthRole(savedRole);
-            refreshIcons();
-        }
-
-        async function handleLogout() {
-            closeProfileModal();
-            stopCloudListeners();
-            try { if (cloudAuth && authModRef) await authModRef.signOut(cloudAuth); } catch (e) {}
-            currentSession = null;
-            cloudUser = null;
-            try { localStorage.removeItem(KEYS.session); } catch (e) {}
-            openAuthScreen();
-            showToast('Anda telah keluar.', 'info');
-        }
-
-        function applyRoleUi() {
-            if (!currentSession) return;
-            const roleLabel = currentSession.role === 'owner' ? 'Owner' : currentSession.role === 'member' ? 'Anggota' : 'User';
-            document.getElementById('profile-avatar-initial').textContent = (currentSession.name || roleLabel).charAt(0).toUpperCase();
-            document.getElementById('header-role-pill').textContent = roleLabel;
-            document.getElementById('profile-name').textContent = currentSession.name || roleLabel;
-            document.getElementById('profile-email').textContent = currentSession.email || '-';
-            document.getElementById('profile-role-badge').textContent = roleLabel;
-
-            const isMem = isMemberRole();
-            const isOwn = isOwnerRole();
-            document.getElementById('member-banner').classList.toggle('hidden', !isMem);
-            document.getElementById('dash-add-proj-btn').classList.toggle('hidden', isMem);
-            document.getElementById('proj-add-btn').classList.toggle('hidden', isMem);
-            document.getElementById('team-add-freelancer-btn').classList.toggle('hidden', isMem);
-            document.getElementById('freelancers-contacts-card').classList.toggle('hidden', isMem);
-            document.getElementById('owner-members-panel').classList.toggle('hidden', !isOwn);
-            updateOwnerCloudBadge();
-        }
-
-        // --- LUPA PASSWORD / RESET PASSWORD ---
-        function setForgotStatusMsg(msg = '', type = 'info') {
-            const box = document.getElementById('fp-status-msg');
-            if (!box) return;
-            if (!msg) {
-                box.classList.add('hidden');
-                box.textContent = '';
-                return;
-            }
-            const cls = type === 'error' ? 'jk-badge-danger' : type === 'success' ? 'jk-badge-green' : 'jk-badge-toska';
-            box.className = `${cls} px-3 py-2.5 rounded-xl text-xs font-semibold`;
-            box.textContent = msg;
-            box.classList.remove('hidden');
-        }
-
-        function resetForgotPasswordStep() {
-            forgotPasswordAccount = null;
-            setForgotStatusMsg('');
-            const step1 = document.getElementById('fp-step-1-form');
-            const step2 = document.getElementById('fp-step-2-form');
-            if (step1) step1.classList.remove('hidden');
-            if (step2) {
-                step2.classList.add('hidden');
-                step2.reset();
-            }
-            resetPasswordVisibility('fp-new-password');
-            resetPasswordVisibility('fp-confirm-password');
-        }
-
-        function openForgotPasswordModal() {
-            resetForgotPasswordStep();
-            const memberNotice = document.getElementById('fp-member-notice');
-            const resetSection = document.getElementById('fp-reset-section');
-            const isMem = authRole === 'member';
-            if (memberNotice) memberNotice.classList.toggle('hidden', !isMem);
-            if (resetSection) resetSection.classList.toggle('hidden', isMem);
-
-            if (!isMem) {
-                const authEmailVal = normalizeEmail(document.getElementById('auth-email')?.value || '');
-                const fpEmail = document.getElementById('fp-email');
-                if (fpEmail) fpEmail.value = authEmailVal;
-                setTimeout(() => { if (fpEmail) fpEmail.focus(); }, 60);
-            }
-
-            document.getElementById('forgot-password-modal').classList.remove('hidden');
-            refreshIcons();
-        }
-
-        function closeForgotPasswordModal() {
-            resetForgotPasswordStep();
-            const modal = document.getElementById('forgot-password-modal');
-            if (modal) modal.classList.add('hidden');
-        }
-
-        async function checkForgotPasswordAccount(event) {
-            event.preventDefault();
-            loadLocalData();
-            setForgotStatusMsg('');
-            const email = normalizeEmail(document.getElementById('fp-email').value);
-            if (!email) {
-                setForgotStatusMsg('Silakan masukkan email terdaftar Anda.', 'error');
-                return;
-            }
-
-            const checkBtn = document.getElementById('fp-check-btn');
-            const prevHtml = checkBtn ? checkBtn.innerHTML : '';
-            if (checkBtn) {
-                checkBtn.disabled = true;
-                checkBtn.innerHTML = '<span>Memproses...</span>';
-            }
-
-            try {
-                const foundMember = members.find(m => normalizeEmail(m.email) === email);
-                const foundLocal = localUsers.find(u => normalizeEmail(u.email) === email);
-                if (!foundLocal && foundMember) {
-                    document.getElementById('fp-reset-section').classList.add('hidden');
-                    document.getElementById('fp-member-notice').classList.remove('hidden');
-                    return;
-                }
-
-                if (foundLocal && (!cloudReady || !cloudAuth)) {
-                    const role = foundLocal.role || authRole || 'owner';
-                    forgotPasswordAccount = {
-                        id: foundLocal.id || uid('usr'),
-                        name: foundLocal.name || email.split('@')[0],
-                        email,
-                        role
-                    };
-                    document.getElementById('fp-found-name').textContent = forgotPasswordAccount.name;
-                    document.getElementById('fp-found-email').textContent = forgotPasswordAccount.email;
-                    document.getElementById('fp-found-role').textContent = role === 'owner' ? 'Owner' : 'User';
-                    document.getElementById('fp-step-1-form').classList.add('hidden');
-                    document.getElementById('fp-step-2-form').classList.remove('hidden');
-                    setForgotStatusMsg('Akun lokal ditemukan! Silakan buat password baru Anda.', 'success');
-                    setTimeout(() => { document.getElementById('fp-new-password')?.focus(); }, 60);
-                    return;
-                }
-
-                if (cloudReady && cloudAuth && authModRef) {
-                    try {
-                        await authModRef.sendPasswordResetEmail(cloudAuth, email);
-                        setForgotStatusMsg(`Link reset password telah dikirim ke ${email}. Cek kotak masuk atau folder Spam.`, 'success');
-                        showToast('Link reset password dikirim ke email Anda!', 'success');
-                    } catch (err) {
-                        if (foundLocal) {
-                            const role = foundLocal.role || authRole || 'owner';
-                            forgotPasswordAccount = {
-                                id: foundLocal.id || uid('usr'),
-                                name: foundLocal.name || email.split('@')[0],
-                                email,
-                                role
-                            };
-                            document.getElementById('fp-found-name').textContent = forgotPasswordAccount.name;
-                            document.getElementById('fp-found-email').textContent = forgotPasswordAccount.email;
-                            document.getElementById('fp-found-role').textContent = role === 'owner' ? 'Owner' : 'User';
-                            document.getElementById('fp-step-1-form').classList.add('hidden');
-                            document.getElementById('fp-step-2-form').classList.remove('hidden');
-                            setForgotStatusMsg('Akun lokal ditemukan! Silakan buat password baru Anda.', 'success');
-                        } else {
-                            const code = err && err.code ? err.code : '';
-                            setForgotStatusMsg(
-                                code === 'auth/user-not-found'
-                                    ? 'Email belum terdaftar di Firebase Auth maupun perangkat ini.'
-                                    : `Gagal mengirim reset password: ${code || err.message}`,
-                                'error'
-                            );
-                        }
+                if (code === 'auth/email-already-in-use') {
+                    if (localMember) {
+                        selectAuthRole('member', true);
+                        const msg = 'Email ini sudah terdaftar sebagai Anggota. Silakan masuk melalui peran Anggota.';
+                        setAuthInlineNotice(msg, 'warn');
+                        showToast(msg, 'error');
+                    } else {
+                        const msg = 'Email sudah terdaftar di Firebase. Silakan pindah ke tab Masuk.';
+                        setAuthInlineNotice(msg, 'error');
+                        showToast(msg, 'error');
                     }
-                    return;
+                } else if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
+                    if (authRole !== 'member' && localMember) {
+                        selectAuthRole('member', true);
+                        const msg = 'Email ini terdaftar sebagai Anggota dan wajib masuk melalui peran Anggota. Peran sudah dialihkan — tekan "Masuk sebagai Anggota".';
+                        setAuthInlineNotice(msg, 'warn');
+                        showToast(msg, 'error');
+                    } else if (authRole === 'member') {
+                        // Jika Anggota masih berstatus Lokal Saja di perangkat ini & password cocok, izinkan masuk mode lokal
+                        if (localMember && !isRealFirebaseUid(localMember.uid)) {
+                            if (localMember.password && localMember.password === password) {
+                                completeLogin({
+                                    role: 'member',
+                                    id: localMember.id,
+                                    memberId: localMember.id,
+                                    name: localMember.name,
+                                    email,
+                                    isLocalDemo: true
+                                });
+                                showToast('Masuk sebagai Anggota (Mode Lokal). Minta Owner klik "Sambungkan Firebase" di tab Tim agar tersinkron cloud.', 'info');
+                                return;
+                            }
+                            const msg = 'Akun Anggota ini masih Lokal Saja dan password tidak cocok. Cek kembali huruf besar/kecil atau minta Owner memeriksa di tab Tim.';
+                            setAuthInlineNotice(msg, 'error');
+                            showToast('Password Anggota salah.', 'error');
+                        } else if (localMember && isRealFirebaseUid(localMember.uid)) {
+                            const msg = (localMember.password && localMember.password === password)
+                                ? 'Password di server Firebase berbeda dari catatan lokal (mungkin sudah direset atau diubah). Minta Owner klik "Reset Sandi" di tab Tim.'
+                                : 'Password salah untuk akun Anggota ini. Periksa huruf besar/kecil atau minta Owner klik "Reset Sandi" di tab Tim.';
+                            setAuthInlineNotice(msg, 'error');
+                            showToast('Password Anggota tidak cocok di Firebase.', 'error');
+                        } else {
+                            const msg = 'Email belum terdaftar di Firebase Auth sebagai Anggota atau password salah. Pastikan di akun Owner (tab Tim → Kelola Akun Anggota) statusnya hijau "Firebase: Anggota", lalu coba ulang atau minta Owner klik "Reset Sandi".';
+                            setAuthInlineNotice(msg, 'error');
+                            showToast('Email atau password Anggota salah / belum di Firebase.', 'error');
+                        }
+                    } else {
+                        const msg = 'Email atau password salah. Cek kembali huruf besar/kecil atau klik "Lupa password?".';
+                        setAuthInlineNotice(msg, 'error');
+                        showToast('Email atau password salah.', 'error');
+                    }
+                } else if (code === 'auth/too-many-requests') {
+                    const msg = 'Terlalu banyak percobaan login. Tunggu beberapa menit lalu coba lagi.';
+                    setAuthInlineNotice(msg, 'error');
+                    showToast(msg, 'error');
+                } else if (code === 'auth/network-request-failed') {
+                    const msg = 'Koneksi internet bermasalah. Pastikan jaringan aktif lalu coba lagi.';
+                    setAuthInlineNotice(msg, 'error');
+                    showToast(msg, 'error');
+                } else if (code === 'permission-denied') {
+                    const msg = 'Akses profil ditolak Firestore Rules. Minta Owner memastikan Rules terbaru sudah di-Publish di Firebase Console.';
+                    setAuthInlineNotice(msg, 'error');
+                    showToast(msg, 'error');
+                } else {
+                    const msg = `Gagal autentikasi: ${code || err.message}`;
+                    setAuthInlineNotice(msg, 'error');
+                    showToast(msg, 'error');
                 }
-
-                setForgotStatusMsg('Email tidak ditemukan di perangkat ini dan koneksi cloud tidak aktif.', 'error');
             } finally {
-                if (checkBtn) {
-                    checkBtn.disabled = false;
-                    checkBtn.innerHTML = prevHtml;
+                if (submitBtn && !currentSession) {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = prevBtnHtml;
                 }
             }
         }
@@ -3258,16 +3305,16 @@
             }, 0);
         }
 
-        // --- RENDER SEMUA ---
-        function renderAll() {
-            renderDashboard();
-            renderCalendar();
-            renderProjects();
-            renderTeam();
-            renderIncomes();
-            renderExpenses();
-            renderReports();
-            updateGcalHeaderBadge();
+        function openAuthScreen() {
+            stopCloudListeners();
+            document.getElementById('app-shell').classList.add('hidden');
+            document.getElementById('auth-screen').classList.remove('hidden');
+            document.getElementById('auth-form').reset();
+            resetPasswordVisibility('auth-password');
+            setAuthInlineNotice('');
+            let savedRole = 'owner';
+            try { savedRole = localStorage.getItem(KEYS.selectedRole) || 'owner'; } catch (e) {}
+            selectAuthRole(savedRole);
             refreshIcons();
         }
 
@@ -4332,6 +4379,10 @@
                 showToast('Isi nama, email valid, dan password minimal 6 karakter.', 'error');
                 return;
             }
+            if (password !== password.trim()) {
+                showToast('Password tidak boleh diawali atau diakhiri spasi.', 'error');
+                return;
+            }
             if (normalizeEmail(currentSession.email) === email) {
                 showToast('Email tidak boleh sama dengan email Owner.', 'error');
                 return;
@@ -4362,6 +4413,7 @@
                     };
                     members.push(newMem);
                     saveMembers();
+                    syncMemberUidInProjects(newMem);
                     document.getElementById('member-create-form').reset();
                     resetPasswordVisibility('mem-password');
                     renderOwnerMembers();
@@ -4396,7 +4448,28 @@
                 }
             } catch (err) {
                 const code = err && err.code ? err.code : '';
-                if (code === 'EMAIL_IN_USE_WRONG_PW' || code === 'IS_OWNER_ACCOUNT') {
+                if (code === 'FIRESTORE_RULE_BLOCKED') {
+                    // Simpan sebagai catatan lokal agar Owner tinggal klik "Sambungkan Firebase" setelah Publish Rules
+                    const tempId = uid('mem');
+                    members.push({
+                        id: tempId,
+                        uid: tempId,
+                        name,
+                        role,
+                        accountRole: 'member',
+                        email,
+                        password,
+                        isLocalOnly: true,
+                        updatedAt: Date.now()
+                    });
+                    saveMembers();
+                    document.getElementById('member-create-form').reset();
+                    resetPasswordVisibility('mem-password');
+                    renderOwnerMembers();
+                    refreshTeamDatalist();
+                    renderModalTeamQuickPick();
+                    showToast(err.message, 'error');
+                } else if (code === 'EMAIL_IN_USE_WRONG_PW' || code === 'IS_OWNER_ACCOUNT') {
                     showToast(err.message, 'error');
                 } else if (code === 'permission-denied') {
                     showToast('Ditolak Firestore Rules! Periksa aturan Firestore di panduan_akun_anggota_firebase.md.', 'error');
@@ -4429,8 +4502,10 @@
                     email: m.email,
                     password: m.password
                 });
-                members[idx] = { ...m, id: res.uid, uid: res.uid, accountRole: 'member', isLocalOnly: false, updatedAt: Date.now() };
+                const upgraded = { ...m, id: res.uid, uid: res.uid, accountRole: 'member', isLocalOnly: false, updatedAt: Date.now() };
+                members[idx] = upgraded;
                 saveMembers();
+                syncMemberUidInProjects(upgraded);
                 pushWorkspaceToCloud();
                 renderOwnerMembers();
                 refreshTeamDatalist();
@@ -4455,13 +4530,22 @@
             }
         }
 
+        function sendMemberResetPasswordFromEditModal() {
+            const id = document.getElementById('edit-mem-id').value;
+            if (id) sendMemberResetPasswordEmail(id);
+        }
+
         function openMemberEditModal(memberId) {
             const m = members.find(x => x.id === memberId);
             if (!m) return;
+            const isCloud = isRealFirebaseUid(m.uid);
             document.getElementById('edit-mem-id').value = m.id;
             document.getElementById('edit-mem-name').value = m.name || '';
             document.getElementById('edit-mem-role').value = m.role || '';
             document.getElementById('edit-mem-email').value = m.email || '';
+            document.getElementById('edit-mem-email').disabled = isCloud;
+            document.getElementById('edit-mem-email-note').textContent = isCloud ? '(dikunci — tersambung Firebase)' : '';
+            document.getElementById('edit-mem-cloud-pw-warn').classList.toggle('hidden', !isCloud);
             document.getElementById('edit-mem-password').value = m.password || '';
             resetPasswordVisibility('edit-mem-password');
             document.getElementById('member-edit-modal').classList.remove('hidden');
@@ -4478,17 +4562,22 @@
             const idx = members.findIndex(m => m.id === id);
             if (idx < 0) return;
 
+            const isCloud = isRealFirebaseUid(members[idx].uid);
             const name = document.getElementById('edit-mem-name').value.trim();
             const role = document.getElementById('edit-mem-role').value.trim() || 'Anggota';
-            const email = normalizeEmail(document.getElementById('edit-mem-email').value);
+            const email = isCloud ? normalizeEmail(members[idx].email) : normalizeEmail(document.getElementById('edit-mem-email').value);
             const pwVal = document.getElementById('edit-mem-password').value;
 
             if (pwVal && pwVal.length < 6) {
                 showToast('Password minimal 6 karakter.', 'error');
                 return;
             }
+            if (pwVal && pwVal !== pwVal.trim()) {
+                showToast('Password tidak boleh diawali atau diakhiri spasi.', 'error');
+                return;
+            }
 
-            members[idx] = {
+            const updated = {
                 ...members[idx],
                 name,
                 role,
@@ -4496,7 +4585,9 @@
                 password: pwVal ? pwVal : (members[idx].password || ''),
                 updatedAt: Date.now()
             };
+            members[idx] = updated;
             saveMembers();
+            syncMemberUidInProjects(updated);
             closeMemberEditModal();
             renderOwnerMembers();
             refreshTeamDatalist();
