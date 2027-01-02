@@ -481,9 +481,14 @@
                 <!-- Ringkasan Keuangan Bulan Berjalan -->
                 <div class="jk-card rounded-3xl p-4 sm:p-5 space-y-4">
                     <div class="flex flex-wrap items-start justify-between gap-2">
-                        <div>
+                        <div class="min-w-0">
                             <p id="dash-net-label" class="text-xs font-semibold jk-text-muted">Bersih Bulan Ini</p>
-                            <p id="dash-net-val" class="text-2xl sm:text-3xl font-extrabold jk-text-strong mt-0.5 tracking-tight">Rp0</p>
+                            <div class="flex items-center gap-2.5 mt-0.5">
+                                <p id="dash-net-val" class="text-2xl sm:text-3xl font-extrabold jk-text-strong tracking-tight">Rp0</p>
+                                <button type="button" id="dash-privacy-eye-btn" onclick="toggleDashPrivacy()" class="jk-icon-btn w-8 h-8 rounded-xl flex items-center justify-center shrink-0 cursor-pointer" title="Sembunyikan nominal (Mode Privasi)" aria-label="Sembunyikan nominal dashboard" aria-pressed="false">
+                                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>
+                                </button>
+                            </div>
                         </div>
                         <span id="dash-status-badge" class="jk-badge-green px-3 py-1 rounded-full text-[11px] font-bold">Positif</span>
                     </div>
@@ -1521,7 +1526,8 @@
             selectedRole: 'jadwalkita_selected_role_v1',
             defaultReminder: 'jadwalkita_default_reminder_v1',
             reportNotes: 'jadwalkita_report_notes_v1',
-            gcalConfig: 'jadwalkita_gcal_config_v1'
+            gcalConfig: 'jadwalkita_gcal_config_v1',
+            dashPrivacy: 'jadwalkita_dash_privacy_v1'
         };
 
         const MONTH_NAMES = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
@@ -1559,6 +1565,9 @@
         let forgotPasswordAccount = null;
         let revealedMemberIds = new Set();
         let modalFreelancerRows = [];
+        // Status mode privasi nominal pada Dashboard (true = nominal disamarkan)
+        let dashAmountsHidden = false;
+        const MASKED_DASH_AMOUNT = 'Rp••••••';
 
         // State integrasi Google Calendar (khusus projek)
         let gcalConfig = {
@@ -2059,6 +2068,34 @@
             reportNotes = (saved && typeof saved === 'object') ? saved : {};
         }
 
+        // --- MODE PRIVASI NOMINAL DASHBOARD ---
+        function loadDashPrivacy() {
+            const saved = safeReadJson(KEYS.dashPrivacy, false);
+            dashAmountsHidden = saved === true;
+        }
+
+        function saveDashPrivacy() {
+            safeWriteJson(KEYS.dashPrivacy, dashAmountsHidden);
+        }
+
+        function updateDashPrivacyButton() {
+            const btn = document.getElementById('dash-privacy-eye-btn');
+            if (!btn) return;
+            // Saat nominal tertutup tampilkan mata dicoret dengan sorotan toska, saat terbuka tampilkan mata normal
+            btn.className = `${dashAmountsHidden ? 'jk-badge-toska' : 'jk-icon-btn'} w-8 h-8 rounded-xl flex items-center justify-center shrink-0 cursor-pointer`;
+            btn.innerHTML = renderInlineSvgIcon(dashAmountsHidden ? 'eye-off' : 'eye', 'w-4 h-4');
+            btn.title = dashAmountsHidden ? 'Tampilkan nominal dashboard' : 'Sembunyikan nominal (Mode Privasi)';
+            btn.setAttribute('aria-label', dashAmountsHidden ? 'Tampilkan nominal dashboard' : 'Sembunyikan nominal dashboard');
+            btn.setAttribute('aria-pressed', String(dashAmountsHidden));
+        }
+
+        function toggleDashPrivacy() {
+            dashAmountsHidden = !dashAmountsHidden;
+            saveDashPrivacy();
+            renderDashboard();
+            showToast(dashAmountsHidden ? 'Mode privasi aktif: nominal dashboard disembunyikan.' : 'Nominal dashboard ditampilkan kembali.', 'info');
+        }
+
         function saveReportNote() {
             const mIdx = Number(document.getElementById('rep-month-select').value);
             const yr = Number(document.getElementById('rep-year-select').value);
@@ -2085,6 +2122,7 @@
             loadDefaultReminder();
             loadReportNotes();
             loadGcalConfig();
+            loadDashPrivacy();
         }
 
         function saveLocalData() {
@@ -2984,6 +3022,7 @@
         // --- DASHBOARD ---
         function renderDashboard() {
             const isMem = isMemberRole();
+            const hide = dashAmountsHidden;
             const now = new Date();
             const curPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
             const curProjs = projects.filter(p => p.date && p.date.startsWith(curPrefix));
@@ -2997,16 +3036,22 @@
             const net = m1 + mInc - m2 - m3;
 
             document.getElementById('dash-net-label').textContent = `Bersih ${MONTH_NAMES[now.getMonth()]} ${now.getFullYear()}`;
-            document.getElementById('dash-net-val').textContent = formatRupiah(net);
+            document.getElementById('dash-net-val').textContent = hide ? MASKED_DASH_AMOUNT : formatRupiah(net);
             const badge = document.getElementById('dash-status-badge');
-            badge.textContent = net >= 0 ? 'Positif' : 'Defisit';
-            badge.className = `${net >= 0 ? 'jk-badge-green' : 'jk-badge-danger'} px-3 py-1 rounded-full text-[11px] font-bold`;
+            if (hide) {
+                badge.textContent = 'Privat';
+                badge.className = 'jk-badge-army px-3 py-1 rounded-full text-[11px] font-bold';
+            } else {
+                badge.textContent = net >= 0 ? 'Positif' : 'Defisit';
+                badge.className = `${net >= 0 ? 'jk-badge-green' : 'jk-badge-danger'} px-3 py-1 rounded-full text-[11px] font-bold`;
+            }
 
             document.getElementById('dash-m1-label').textContent = isMem ? 'Fee Saya' : 'Fee';
-            document.getElementById('dash-m1-val').textContent = formatRupiah(m1);
-            document.getElementById('dash-m-inc-val').textContent = formatRupiah(mInc);
-            document.getElementById('dash-m2-val').textContent = isMem ? '-' : formatRupiah(m2);
-            document.getElementById('dash-m3-val').textContent = formatRupiah(m3);
+            document.getElementById('dash-m1-val').textContent = hide ? MASKED_DASH_AMOUNT : formatRupiah(m1);
+            document.getElementById('dash-m-inc-val').textContent = hide ? MASKED_DASH_AMOUNT : formatRupiah(mInc);
+            document.getElementById('dash-m2-val').textContent = isMem ? '-' : (hide ? MASKED_DASH_AMOUNT : formatRupiah(m2));
+            document.getElementById('dash-m3-val').textContent = hide ? MASKED_DASH_AMOUNT : formatRupiah(m3);
+            updateDashPrivacyButton();
 
             // Jadwal terdekat
             const upcoming = [...projects]
@@ -3026,7 +3071,7 @@
                                 <p class="text-[10.5px] jk-text-muted truncate mt-0.5">${formatTanggalIndo(p.date)} ${escapeHtml(p.time || '')} &bull; ${escapeHtml(p.status)}</p>
                             </div>
                             <div class="flex items-center gap-1.5 shrink-0">
-                                <span class="text-xs font-extrabold jk-text-accent">${formatRupiah(feeVal)}</span>
+                                <span class="text-xs font-extrabold jk-text-accent">${hide ? MASKED_DASH_AMOUNT : formatRupiah(feeVal)}</span>
                                 ${!isMem ? `<button type="button" onclick="openProjectModal('${escapeHtml(p.id)}')" class="jk-icon-btn px-2 py-1.5 rounded-lg text-[10.5px] font-bold flex items-center gap-1 cursor-pointer">${renderInlineSvgIcon('pencil', 'w-3 h-3')}<span class="hidden sm:inline">Edit</span></button>` : ''}
                             </div>
                         </div>
@@ -3047,7 +3092,7 @@
                             <p class="text-[10.5px] jk-text-muted truncate mt-0.5">${formatTanggalIndo(inc.date)} &bull; ${escapeHtml(inc.category)}</p>
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
-                            <span class="text-xs font-extrabold jk-text-green">+${formatRupiah(inc.amount)}</span>
+                            <span class="text-xs font-extrabold jk-text-green">${hide ? MASKED_DASH_AMOUNT : `+${formatRupiah(inc.amount)}`}</span>
                             <button type="button" onclick="openIncomeModal('${escapeHtml(inc.id)}')" class="jk-icon-btn px-2 py-1.5 rounded-lg text-[10.5px] font-bold flex items-center gap-1 cursor-pointer">${renderInlineSvgIcon('pencil', 'w-3 h-3')}<span class="hidden sm:inline">Edit</span></button>
                         </div>
                     </div>
@@ -3067,7 +3112,7 @@
                             <p class="text-[10.5px] jk-text-muted truncate mt-0.5">${formatTanggalIndo(e.date)} &bull; ${escapeHtml(e.category)}</p>
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
-                            <span class="text-xs font-extrabold jk-text-danger">-${formatRupiah(e.amount)}</span>
+                            <span class="text-xs font-extrabold jk-text-danger">${hide ? MASKED_DASH_AMOUNT : `-${formatRupiah(e.amount)}`}</span>
                             <button type="button" onclick="openExpenseModal('${escapeHtml(e.id)}')" class="jk-icon-btn px-2 py-1.5 rounded-lg text-[10.5px] font-bold flex items-center gap-1 cursor-pointer">${renderInlineSvgIcon('pencil', 'w-3 h-3')}<span class="hidden sm:inline">Edit</span></button>
                         </div>
                     </div>
@@ -5407,6 +5452,7 @@
             handleMoneyKeydown,
             switchTab,
             toggleTheme,
+            toggleDashPrivacy,
             toggleSearchBar,
             runGlobalSearch,
             changeCalMonth,
