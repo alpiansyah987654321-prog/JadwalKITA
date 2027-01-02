@@ -374,24 +374,8 @@
                     <input id="auth-name" type="text" placeholder="Contoh: Budi Santoso" class="jk-input w-full px-3.5 py-2.5 rounded-xl text-sm">
                 </div>
                 <div>
-                    <label for="edit-mem-email" class="block text-[11px] font-semibold jk-text-soft mb-1">Email Login * <span id="edit-mem-email-note" class="jk-text-muted font-normal"></span></label>
-                    <input id="edit-mem-email" type="email" required class="jk-input w-full px-3 py-2 rounded-xl text-xs">
-                </div>
-                <div id="edit-mem-cloud-pw-warn" class="hidden jk-badge-toska rounded-2xl p-3 space-y-2">
-                    <p class="text-[10.5px] leading-relaxed">Akun ini sudah tersambung ke <strong>Firebase</strong>. Mengubah kolom password di bawah <strong>tidak</strong> mengubah password login Firebase asli — gunakan tombol reset email agar Anggota bisa membuat password baru.</p>
-                    <button type="button" onclick="sendMemberResetPasswordFromEditModal()" class="jk-btn-primary w-full py-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 cursor-pointer">
-                        <i data-lucide="mail" class="w-3.5 h-3.5"></i><span>Kirim Link Reset Sandi Firebase</span>
-                    </button>
-                </div>
-                <div>
-                    <label for="edit-mem-password" class="block text-[11px] font-semibold jk-text-soft mb-1">Password Catatan Lokal (min. 6, opsional)</label>
-                    <div class="relative">
-                        <input id="edit-mem-password" type="password" minlength="6" placeholder="Kosongkan jika tidak mengubah catatan lokal" class="jk-input w-full pl-3 pr-10 py-2 rounded-xl text-xs">
-                        <button type="button" id="edit-mem-password-eye" onclick="togglePasswordVisibility('edit-mem-password', this)" class="pw-eye-btn absolute right-0.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg transition cursor-pointer" title="Lihat password" aria-pressed="false">
-                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>
-                        </button>
-                    </div>
-                    <p class="text-[10px] jk-text-muted mt-1">Hanya catatan di perangkat Owner (digunakan jika akun masih lokal atau untuk tombol <strong>Sambungkan Firebase</strong>).</p>
+                    <label for="auth-email" class="block text-[11px] font-semibold jk-text-soft mb-1">Email</label>
+                    <input id="auth-email" type="email" required placeholder="nama@email.com" autocomplete="email" class="jk-input w-full px-3.5 py-2.5 rounded-xl text-sm">
                 </div>
                 <div>
                     <div class="flex items-center justify-between gap-2 mb-1">
@@ -1151,8 +1135,14 @@
                     <input id="edit-mem-role" type="text" class="jk-input w-full px-3 py-2 rounded-xl text-xs">
                 </div>
                 <div>
-                    <label for="edit-mem-email" class="block text-[11px] font-semibold jk-text-soft mb-1">Email Login *</label>
+                    <label for="edit-mem-email" class="block text-[11px] font-semibold jk-text-soft mb-1">Email Login * <span id="edit-mem-email-note" class="jk-text-muted font-normal"></span></label>
                     <input id="edit-mem-email" type="email" required class="jk-input w-full px-3 py-2 rounded-xl text-xs">
+                </div>
+                <div id="edit-mem-cloud-pw-warn" class="hidden jk-badge-toska rounded-2xl p-3 space-y-2">
+                    <p class="text-[10.5px] leading-relaxed">Akun ini sudah tersambung ke <strong>Firebase</strong>. Mengubah kolom password di bawah <strong>tidak</strong> mengubah password login Firebase asli — gunakan tombol reset email agar Anggota bisa membuat password baru.</p>
+                    <button type="button" onclick="sendMemberResetPasswordFromEditModal()" class="jk-btn-primary w-full py-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 cursor-pointer">
+                        <i data-lucide="mail" class="w-3.5 h-3.5"></i><span>Kirim Link Reset Sandi Firebase</span>
+                    </button>
                 </div>
                 <div>
                     <label for="edit-mem-password" class="block text-[11px] font-semibold jk-text-soft mb-1">Password Catatan Lokal (min. 6, opsional jika sudah di Firebase)</label>
@@ -1162,7 +1152,7 @@
                             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>
                         </button>
                     </div>
-                    <p class="text-[10px] jk-text-muted mt-1">Jika akun sudah tersambung Firebase, gunakan tombol <strong>Reset Sandi</strong> di daftar Anggota untuk mengganti password login asli melalui email.</p>
+                    <p class="text-[10px] jk-text-muted mt-1">Hanya catatan di perangkat Owner (digunakan jika akun masih lokal atau untuk tombol <strong>Sambungkan Firebase</strong>).</p>
                 </div>
                 <div class="flex items-center gap-2 pt-2">
                     <button type="button" onclick="closeMemberEditModal()" class="jk-btn-secondary flex-1 py-2.5 rounded-xl text-xs font-bold cursor-pointer">Batal</button>
@@ -2863,6 +2853,116 @@
             }
         }
 
+        function applyRoleUi() {
+            if (!currentSession) return;
+            const isMem = isMemberRole();
+            const isOwn = isOwnerRole();
+            const roleLabel = isOwn ? 'Owner' : isMem ? 'Anggota' : 'User';
+            const displayName = currentSession.name || currentSession.email || roleLabel;
+            const initial = String(displayName).trim().charAt(0).toUpperCase() || roleLabel.charAt(0);
+
+            const avatarEl = document.getElementById('profile-avatar-initial');
+            const pillEl = document.getElementById('header-role-pill');
+            const profNameEl = document.getElementById('profile-name');
+            const profEmailEl = document.getElementById('profile-email');
+            const profBadgeEl = document.getElementById('profile-role-badge');
+            if (avatarEl) avatarEl.textContent = initial;
+            if (pillEl) pillEl.textContent = roleLabel;
+            if (profNameEl) profNameEl.textContent = displayName;
+            if (profEmailEl) profEmailEl.textContent = currentSession.email || '-';
+            if (profBadgeEl) {
+                profBadgeEl.textContent = roleLabel;
+                profBadgeEl.className = `${isOwn ? 'jk-badge-green' : isMem ? 'jk-badge-warn' : 'jk-badge-toska'} px-2 py-0.5 rounded-full text-[10px] font-bold`;
+            }
+
+            document.getElementById('member-banner')?.classList.toggle('hidden', !isMem);
+            document.getElementById('dash-add-proj-btn')?.classList.toggle('hidden', isMem);
+            document.getElementById('proj-add-btn')?.classList.toggle('hidden', isMem);
+            document.getElementById('team-add-freelancer-btn')?.classList.toggle('hidden', isMem);
+            document.getElementById('freelancers-contacts-card')?.classList.toggle('hidden', isMem);
+            document.getElementById('owner-members-panel')?.classList.toggle('hidden', !isOwn);
+
+            updateOwnerCloudBadge();
+            updateGcalHeaderBadge();
+        }
+
+        function renderAll() {
+            renderDashboard();
+            renderCalendar();
+            renderProjects();
+            renderTeam();
+            renderIncomes();
+            renderExpenses();
+            populateReportSelectors();
+            renderReports();
+            updateGcalHeaderBadge();
+            updateOwnerCloudBadge();
+            refreshIcons();
+        }
+
+        function completeLogin(session) {
+            currentSession = {
+                ...session,
+                role: ['owner', 'user', 'member'].includes(session.role) ? session.role : 'owner'
+            };
+            safeWriteJson(KEYS.session, currentSession);
+
+            setAuthInlineNotice('');
+            const authPwEl = document.getElementById('auth-password');
+            if (authPwEl) authPwEl.value = '';
+
+            document.getElementById('auth-screen')?.classList.add('hidden');
+            document.getElementById('app-shell')?.classList.remove('hidden');
+
+            applyRoleUi();
+            renderAll();
+            startReminderScheduler();
+
+            if (!isLocalDemoSession() && cloudReady && cloudAuth && cloudAuth.currentUser) {
+                startWorkspaceCloudListener();
+            } else {
+                stopCloudListeners();
+            }
+            refreshIcons();
+        }
+
+        function quickDemoLogin(role = 'owner') {
+            const validRole = role === 'user' ? 'user' : 'owner';
+            completeLogin({
+                role: validRole,
+                id: 'local-demo',
+                uid: 'local-demo',
+                name: validRole === 'owner' ? 'Owner Lokal' : 'User Lokal',
+                email: 'lokal@jadwalkita.local',
+                isLocalDemo: true
+            });
+            showToast('Masuk Mode Demo Lokal. Data hanya tersimpan di perangkat ini (tidak terhubung Firebase).', 'info');
+        }
+
+        async function handleLogout() {
+            stopCloudListeners();
+            if (cloudSyncTimer) {
+                clearTimeout(cloudSyncTimer);
+                cloudSyncTimer = null;
+            }
+            if (reminderTimer) {
+                clearInterval(reminderTimer);
+                reminderTimer = null;
+            }
+            gcalAccessToken = '';
+            gcalTokenExpiresAt = 0;
+
+            if (cloudReady && cloudAuth && authModRef && cloudAuth.currentUser) {
+                try { await authModRef.signOut(cloudAuth); } catch (e) {}
+            }
+            cloudUser = null;
+            currentSession = null;
+            safeWriteJson(KEYS.session, null);
+            closeProfileModal();
+            openAuthScreen();
+            showToast('Anda telah keluar.', 'info');
+        }
+
         async function handleAuthSubmit(event) {
             event.preventDefault();
             loadLocalData();
@@ -3132,6 +3232,117 @@
             }
         }
 
+        // --- LUPA PASSWORD ---
+        function setForgotStatusMsg(msg = '', type = 'info') {
+            const el = document.getElementById('fp-status-msg');
+            if (!el) return;
+            if (!msg) {
+                el.classList.add('hidden');
+                el.textContent = '';
+                return;
+            }
+            const cls = type === 'success' ? 'jk-badge-green' : type === 'error' ? 'jk-badge-danger' : 'jk-badge-toska';
+            el.className = `${cls} px-3 py-2.5 rounded-xl text-xs font-semibold leading-relaxed`;
+            el.textContent = msg;
+            el.classList.remove('hidden');
+        }
+
+        function resetForgotPasswordStep() {
+            forgotPasswordAccount = null;
+            setForgotStatusMsg('');
+            document.getElementById('fp-step-1-form')?.classList.remove('hidden');
+            document.getElementById('fp-step-2-form')?.classList.add('hidden');
+            const np = document.getElementById('fp-new-password');
+            const cp = document.getElementById('fp-confirm-password');
+            if (np) np.value = '';
+            if (cp) cp.value = '';
+            resetPasswordVisibility('fp-new-password');
+            resetPasswordVisibility('fp-confirm-password');
+        }
+
+        function openForgotPasswordModal() {
+            const isMemTab = authRole === 'member';
+            document.getElementById('fp-member-notice')?.classList.toggle('hidden', !isMemTab);
+            document.getElementById('fp-reset-section')?.classList.toggle('hidden', isMemTab);
+            resetForgotPasswordStep();
+            const authEmailVal = document.getElementById('auth-email')?.value || '';
+            const fpEmailEl = document.getElementById('fp-email');
+            if (fpEmailEl && authEmailVal) fpEmailEl.value = authEmailVal.trim();
+            document.getElementById('forgot-password-modal')?.classList.remove('hidden');
+            refreshIcons();
+        }
+
+        function closeForgotPasswordModal() {
+            document.getElementById('forgot-password-modal')?.classList.add('hidden');
+        }
+
+        async function checkForgotPasswordAccount(event) {
+            event.preventDefault();
+            loadLocalData();
+            setForgotStatusMsg('');
+
+            const email = normalizeEmail(document.getElementById('fp-email').value);
+            if (!email) return;
+
+            if (findLocalMemberByEmail(email)) {
+                setForgotStatusMsg('Email ini terdaftar sebagai Anggota. Silakan minta Owner mengirimkan link reset sandi dari menu Tim → Kelola Akun Anggota.', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('fp-check-btn');
+            const prevHtml = btn ? btn.innerHTML : '';
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<span>Memeriksa...</span>';
+            }
+
+            try {
+                const localAcc = localUsers.find(u => normalizeEmail(u.email) === email && u.role !== 'member');
+                if (cloudReady && cloudAuth && authModRef) {
+                    try {
+                        await authModRef.sendPasswordResetEmail(cloudAuth, email);
+                        setForgotStatusMsg(`Link reset password telah dikirim ke ${email}. Cek kotak masuk (atau folder Spam/Promosi) lalu login memakai password baru.`, 'success');
+                        showToast('Link reset password dikirim!', 'success');
+                        return;
+                    } catch (err) {
+                        const code = err && err.code ? err.code : '';
+                        if (code === 'auth/user-not-found' && localAcc) {
+                            // Lanjut ke reset password lokal jika akun hanya ada secara lokal
+                        } else if (code === 'auth/invalid-email') {
+                            setForgotStatusMsg('Format email tidak valid.', 'error');
+                            return;
+                        } else if (code === 'auth/too-many-requests') {
+                            setForgotStatusMsg('Terlalu banyak permintaan reset. Tunggu beberapa menit lalu coba lagi.', 'error');
+                            return;
+                        } else if (code === 'auth/user-not-found') {
+                            setForgotStatusMsg('Email tidak ditemukan di Firebase maupun penyimpanan lokal.', 'error');
+                            return;
+                        } else {
+                            setForgotStatusMsg(`Gagal mengirim email reset: ${code || err.message}`, 'error');
+                            return;
+                        }
+                    }
+                }
+
+                if (!localAcc) {
+                    setForgotStatusMsg('Email akun Owner / User tidak ditemukan di perangkat ini.', 'error');
+                    return;
+                }
+                forgotPasswordAccount = localAcc;
+                document.getElementById('fp-found-name').textContent = localAcc.name || email;
+                document.getElementById('fp-found-email').textContent = email;
+                document.getElementById('fp-found-role').textContent = localAcc.role === 'user' ? 'User' : 'Owner';
+                document.getElementById('fp-step-1-form')?.classList.add('hidden');
+                document.getElementById('fp-step-2-form')?.classList.remove('hidden');
+                refreshIcons();
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = prevHtml;
+                }
+            }
+        }
+
         function handleForgotPasswordSubmit(event) {
             event.preventDefault();
             if (!forgotPasswordAccount) {
@@ -3307,9 +3518,11 @@
 
         function openAuthScreen() {
             stopCloudListeners();
-            document.getElementById('app-shell').classList.add('hidden');
-            document.getElementById('auth-screen').classList.remove('hidden');
-            document.getElementById('auth-form').reset();
+            document.getElementById('app-shell')?.classList.add('hidden');
+            document.getElementById('auth-screen')?.classList.remove('hidden');
+            document.getElementById('auth-form')?.reset();
+            const submitBtn = document.getElementById('auth-submit-btn');
+            if (submitBtn) submitBtn.disabled = false;
             resetPasswordVisibility('auth-password');
             setAuthInlineNotice('');
             let savedRole = 'owner';
@@ -4471,6 +4684,12 @@
                     showToast(err.message, 'error');
                 } else if (code === 'EMAIL_IN_USE_WRONG_PW' || code === 'IS_OWNER_ACCOUNT') {
                     showToast(err.message, 'error');
+                } else if (code === 'auth/invalid-email') {
+                    showToast('Format email Anggota tidak valid.', 'error');
+                } else if (code === 'auth/weak-password') {
+                    showToast('Password terlalu lemah (minimal 6 karakter).', 'error');
+                } else if (code === 'auth/operation-not-allowed') {
+                    showToast('Login Email/Password belum aktif di Firebase Authentication.', 'error');
                 } else if (code === 'permission-denied') {
                     showToast('Ditolak Firestore Rules! Periksa aturan Firestore di panduan_akun_anggota_firebase.md.', 'error');
                 } else {
