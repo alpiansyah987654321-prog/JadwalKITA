@@ -234,6 +234,67 @@
         }
         .cal-cell.is-today { border-color: var(--green); }
 
+        /* Tombol pemicu pilihan bulan & tahun pada header kalender */
+        .cal-picker-trigger {
+            border: 1px solid var(--border);
+            background: var(--bg-card-soft);
+            transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+        }
+        .cal-picker-trigger:hover {
+            border-color: var(--accent);
+        }
+        .cal-picker-trigger.is-open {
+            border-color: var(--accent);
+            background: var(--accent-soft);
+            box-shadow: 0 0 0 2px var(--accent-soft);
+        }
+        .cal-trigger-chevron {
+            transition: transform 0.18s ease;
+        }
+        .cal-picker-trigger.is-open .cal-trigger-chevron {
+            transform: rotate(180deg);
+            color: var(--accent);
+        }
+
+        /* Sel grid pada panel pilihan bulan & tahun */
+        .cal-picker-cell {
+            min-height: 56px;
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            background: var(--bg-card-soft);
+            color: var(--text-soft);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            padding: 6px 4px;
+            cursor: pointer;
+            transition: border-color 0.15s ease, transform 0.15s ease, background 0.15s ease;
+        }
+        .cal-picker-cell:hover {
+            border-color: var(--accent);
+            transform: translateY(-1px);
+        }
+        .cal-picker-cell.has-event {
+            background: linear-gradient(135deg, rgba(47, 93, 58, 0.65) 0%, rgba(35, 139, 130, 0.65) 100%);
+            border-color: var(--accent);
+            color: #ffffff;
+        }
+        [data-theme="light"] .cal-picker-cell.has-event {
+            background: linear-gradient(135deg, rgba(47, 93, 58, 0.88) 0%, rgba(15, 118, 110, 0.88) 100%);
+        }
+        .cal-picker-cell.is-today {
+            border-color: var(--green);
+        }
+        .cal-picker-cell.is-active {
+            box-shadow: 0 0 0 2.5px var(--warn);
+            border-color: var(--warn);
+        }
+        .cal-picker-cell.has-event .cal-picker-sub {
+            color: #fde68a;
+        }
+
         @keyframes fadeUp {
             from { opacity: 0; transform: translateY(10px); }
             to { opacity: 1; transform: translateY(0); }
@@ -507,15 +568,28 @@
 
                 <!-- Kalender Interaktif -->
                 <div class="jk-card rounded-3xl p-4 sm:p-5 space-y-3">
-                    <div class="flex items-center justify-between">
-                        <button type="button" onclick="changeCalMonth(-1)" class="jk-icon-btn w-8 h-8 rounded-xl flex items-center justify-center cursor-pointer" aria-label="Bulan sebelumnya"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
-                        <h3 id="cal-month-title" class="text-sm font-extrabold jk-text-strong">-</h3>
-                        <button type="button" onclick="changeCalMonth(1)" class="jk-icon-btn w-8 h-8 rounded-xl flex items-center justify-center cursor-pointer" aria-label="Bulan berikutnya"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+                    <div class="flex items-center justify-between gap-2">
+                        <button type="button" id="cal-prev-btn" onclick="changeCalMonth(-1)" class="jk-icon-btn w-8 h-8 rounded-xl flex items-center justify-center cursor-pointer shrink-0" aria-label="Bulan sebelumnya" title="Bulan sebelumnya"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+                        <div id="cal-month-title" class="flex items-center justify-center gap-1.5 min-w-0 flex-wrap">
+                            <button type="button" id="cal-month-btn" onclick="toggleCalPicker('month')" class="cal-picker-trigger px-2.5 py-1.5 rounded-xl text-sm font-extrabold jk-text-strong flex items-center gap-1 cursor-pointer" aria-expanded="false" aria-controls="cal-month-picker" title="Klik untuk memilih bulan">
+                                <span id="cal-month-label">-</span>
+                                <i data-lucide="chevron-down" class="cal-trigger-chevron w-3.5 h-3.5 jk-text-muted"></i>
+                            </button>
+                            <button type="button" id="cal-year-btn" onclick="toggleCalPicker('year')" class="cal-picker-trigger px-2.5 py-1.5 rounded-xl text-sm font-extrabold jk-text-accent flex items-center gap-1 cursor-pointer" aria-expanded="false" aria-controls="cal-year-picker" title="Klik untuk memilih tahun">
+                                <span id="cal-year-label">-</span>
+                                <i data-lucide="chevron-down" class="cal-trigger-chevron w-3.5 h-3.5 jk-text-muted"></i>
+                            </button>
+                        </div>
+                        <button type="button" id="cal-next-btn" onclick="changeCalMonth(1)" class="jk-icon-btn w-8 h-8 rounded-xl flex items-center justify-center cursor-pointer shrink-0" aria-label="Bulan berikutnya" title="Bulan berikutnya"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
                     </div>
-                    <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold jk-text-muted">
+                    <div id="cal-weekdays" class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold jk-text-muted">
                         <div>Min</div><div>Sen</div><div>Sel</div><div>Rab</div><div>Kam</div><div>Jum</div><div>Sab</div>
                     </div>
                     <div id="cal-grid" class="grid grid-cols-7 gap-1.5"></div>
+                    <!-- Panel Pilihan Bulan (muncul saat nama bulan diklik) -->
+                    <div id="cal-month-picker" class="hidden space-y-2.5 anim-fade-up"></div>
+                    <!-- Panel Pilihan Tahun (muncul saat angka tahun diklik) -->
+                    <div id="cal-year-picker" class="hidden space-y-2.5 anim-fade-up"></div>
                     <div id="cal-selected-info" class="hidden jk-card-soft rounded-2xl p-3 space-y-2"></div>
                 </div>
 
@@ -1477,12 +1551,14 @@
         let calYear = new Date().getFullYear();
         let calMonth = new Date().getMonth();
         let selectedCalDate = '';
-        let modalFreelancerRows = [];
-        let revealedMemberIds = new Set();
+        let calPickerMode = ''; // '' (grid tanggal) | 'month' (pilihan bulan) | 'year' (pilihan tahun)
+        let calYearRangeStart = new Date().getFullYear() - 4;
         let pendingConfirmCallback = null;
         let reminderTimer = null;
         let appInitialized = false;
         let forgotPasswordAccount = null;
+        let revealedMemberIds = new Set();
+        let modalFreelancerRows = [];
 
         // State integrasi Google Calendar (khusus projek)
         let gcalConfig = {
@@ -1545,7 +1621,7 @@
             'plus-circle': '<circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/>',
             'chevron-left': '<path d="m15 18-6-6 6-6"/>',
             'chevron-right': '<path d="m9 18 6-6-6-6"/>',
-            'key-round': '<path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/>',
+            'chevron-down': '<path d="m6 9 6 6 6-6"/>',
             'copy': '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
             'pencil': '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/>',
             'save': '<path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/>',
@@ -2231,24 +2307,28 @@
                 } finally {
                     isApplyingCloudSnapshot = false;
                 }
-            }));
-
-            cloudUnsubscribers.push(onSnapshot(collection(cloudDb, 'workspaces', wsId, 'projects'), snap => {
-                isApplyingCloudSnapshot = true;
-                try {
-                    projects = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                    safeWriteJson(KEYS.projects, projects);
-                    renderDashboard();
-                    renderCalendar();
-                    renderProjects();
-                    renderTeam();
-                    renderReports();
-                } finally {
-                    isApplyingCloudSnapshot = false;
-                }
+            }, err => {
+                console.warn('Firestore workspace listener dilewati:', err && err.code ? err.code : err);
             }));
 
             if (!isMemberRole()) {
+                cloudUnsubscribers.push(onSnapshot(collection(cloudDb, 'workspaces', wsId, 'projects'), snap => {
+                    isApplyingCloudSnapshot = true;
+                    try {
+                        projects = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                        safeWriteJson(KEYS.projects, projects);
+                        renderDashboard();
+                        renderCalendar();
+                        renderProjects();
+                        renderTeam();
+                        renderReports();
+                    } finally {
+                        isApplyingCloudSnapshot = false;
+                    }
+                }, err => {
+                    console.warn('Firestore projects listener dilewati:', err && err.code ? err.code : err);
+                }));
+
                 cloudUnsubscribers.push(onSnapshot(collection(cloudDb, 'workspaces', wsId, 'incomes'), snap => {
                     isApplyingCloudSnapshot = true;
                     try {
@@ -2260,6 +2340,8 @@
                     } finally {
                         isApplyingCloudSnapshot = false;
                     }
+                }, err => {
+                    console.warn('Firestore incomes listener dilewati:', err && err.code ? err.code : err);
                 }));
 
                 cloudUnsubscribers.push(onSnapshot(collection(cloudDb, 'workspaces', wsId, 'expenses'), snap => {
@@ -2273,6 +2355,8 @@
                     } finally {
                         isApplyingCloudSnapshot = false;
                     }
+                }, err => {
+                    console.warn('Firestore expenses listener dilewati:', err && err.code ? err.code : err);
                 }));
 
                 cloudUnsubscribers.push(onSnapshot(collection(cloudDb, 'workspaces', wsId, 'members'), snap => {
@@ -2288,6 +2372,8 @@
                     } finally {
                         isApplyingCloudSnapshot = false;
                     }
+                }, err => {
+                    console.warn('Firestore members listener dilewati:', err && err.code ? err.code : err);
                 }));
             } else {
                 cloudUnsubscribers.push(onSnapshot(collection(cloudDb, 'workspaces', wsId, 'member_assignments'), snap => {
@@ -2325,6 +2411,8 @@
                     } finally {
                         isApplyingCloudSnapshot = false;
                     }
+                }, err => {
+                    console.warn('Firestore member_assignments listener dilewati:', err && err.code ? err.code : err);
                 }));
             }
         }
@@ -2988,11 +3076,172 @@
         }
 
         // --- KALENDER INTERAKTIF ---
+        /**
+         * Menggeser bulan, tahun, atau rentang 12 tahun sesuai mode kalender yang sedang aktif.
+         */
         function changeCalMonth(delta) {
-            calMonth += delta;
-            if (calMonth < 0) { calMonth = 11; calYear--; }
-            if (calMonth > 11) { calMonth = 0; calYear++; }
+            if (calPickerMode === 'month') {
+                // Saat panel bulan terbuka, tombol panah langsung menggeser tahun
+                calYear = Math.max(1900, Math.min(2200, calYear + delta));
+            } else if (calPickerMode === 'year') {
+                // Saat panel tahun terbuka, tombol panah menggeser rentang 12 tahun
+                calYearRangeStart = Math.max(1900, Math.min(2189, calYearRangeStart + delta * 12));
+            } else {
+                calMonth += delta;
+                if (calMonth < 0) { calMonth = 11; calYear--; }
+                if (calMonth > 11) { calMonth = 0; calYear++; }
+            }
             renderCalendar();
+        }
+
+        /**
+         * Membuka atau menutup panel pilihan bulan ('month') / tahun ('year').
+         */
+        function toggleCalPicker(mode) {
+            if (!mode || calPickerMode === mode) {
+                calPickerMode = '';
+            } else {
+                calPickerMode = mode;
+                if (mode === 'year') {
+                    // Pusatkan tahun aktif di dalam grid 12 tahun
+                    calYearRangeStart = Math.max(1900, Math.min(2189, calYear - 4));
+                }
+            }
+            renderCalendar();
+        }
+
+        /**
+         * Memilih bulan dari grid pilihan bulan lalu langsung kembali ke tampilan tanggal.
+         */
+        function selectCalMonth(monthIdx) {
+            const parsed = Number(monthIdx);
+            if (Number.isNaN(parsed) || parsed < 0 || parsed > 11) return;
+            calMonth = parsed;
+            calPickerMode = '';
+            renderCalendar();
+        }
+
+        /**
+         * Memilih tahun dari grid pilihan tahun lalu langsung kembali ke tampilan tanggal.
+         */
+        function selectCalYear(yearVal) {
+            const parsed = Number(yearVal);
+            if (Number.isNaN(parsed) || parsed < 1900 || parsed > 2200) return;
+            calYear = parsed;
+            calPickerMode = '';
+            renderCalendar();
+        }
+
+        /**
+         * Mengembalikan tampilan kalender ke bulan dan tahun saat ini.
+         */
+        function goToCalToday() {
+            const now = new Date();
+            calYear = now.getFullYear();
+            calMonth = now.getMonth();
+            calYearRangeStart = Math.max(1900, Math.min(2189, calYear - 4));
+            calPickerMode = '';
+            renderCalendar();
+        }
+
+        /**
+         * Merender panel pilihan 12 bulan lengkap dengan jumlah projek terisi pada tahun aktif.
+         */
+        function renderCalMonthPicker() {
+            const el = document.getElementById('cal-month-picker');
+            if (!el) return;
+
+            const monthCounts = new Array(12).fill(0);
+            let totalYearProj = 0;
+            (Array.isArray(projects) ? projects : []).forEach(p => {
+                if (!p || !p.date) return;
+                const parts = String(p.date).split('-');
+                if (parts.length !== 3) return;
+                const py = parseInt(parts[0], 10);
+                const pm = parseInt(parts[1], 10) - 1;
+                if (py === calYear && pm >= 0 && pm <= 11) {
+                    monthCounts[pm]++;
+                    totalYearProj++;
+                }
+            });
+
+            const now = new Date();
+            const todayYear = now.getFullYear();
+            const todayMonth = now.getMonth();
+
+            el.innerHTML = `
+                <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+                    <span class="text-[11px] font-bold jk-text-muted">Pilih Bulan ${calYear} &bull; ${totalYearProj} projek</span>
+                    <button type="button" onclick="toggleCalPicker('year')" class="text-[11px] font-bold jk-text-accent cursor-pointer hover:underline">Ubah Tahun</button>
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                    ${MONTH_NAMES.map((name, idx) => {
+                        const count = monthCounts[idx];
+                        const hasEv = count > 0;
+                        const isActive = idx === calMonth;
+                        const isTodayMonth = calYear === todayYear && idx === todayMonth;
+                        const subText = hasEv ? `${count} projek` : 'Kosong';
+                        return `<button type="button" onclick="selectCalMonth(${idx})" class="cal-picker-cell ${hasEv ? 'has-event' : ''} ${isTodayMonth ? 'is-today' : ''} ${isActive ? 'is-active' : ''}">
+                            <span class="text-xs font-extrabold leading-tight">${escapeHtml(name)}</span>
+                            <span class="cal-picker-sub text-[10px] font-semibold flex items-center gap-1 ${hasEv ? '' : 'jk-text-muted'}">
+                                ${hasEv ? '<span class="w-1.5 h-1.5 rounded-full bg-amber-300 shrink-0"></span>' : ''}
+                                <span>${subText}</span>
+                            </span>
+                        </button>`;
+                    }).join('')}
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-1">
+                    <button type="button" onclick="goToCalToday()" class="jk-btn-secondary px-3 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer">Bulan Ini (${SHORT_MONTHS[todayMonth]} ${todayYear})</button>
+                    <button type="button" onclick="toggleCalPicker('')" class="jk-icon-btn px-3 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer">Tutup</button>
+                </div>
+            `;
+        }
+
+        /**
+         * Merender panel pilihan 12 tahun lengkap dengan indikator total projek per tahun.
+         */
+        function renderCalYearPicker() {
+            const el = document.getElementById('cal-year-picker');
+            if (!el) return;
+
+            const yearCounts = {};
+            (Array.isArray(projects) ? projects : []).forEach(p => {
+                if (!p || !p.date) return;
+                const y = parseInt(String(p.date).split('-')[0], 10);
+                if (!Number.isNaN(y)) yearCounts[y] = (yearCounts[y] || 0) + 1;
+            });
+
+            const todayYear = new Date().getFullYear();
+            const rangeEnd = Math.min(2200, calYearRangeStart + 11);
+            const years = [];
+            for (let y = calYearRangeStart; y <= rangeEnd; y++) years.push(y);
+
+            el.innerHTML = `
+                <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+                    <span class="text-[11px] font-bold jk-text-muted">Pilih Tahun (${calYearRangeStart} &ndash; ${rangeEnd})</span>
+                    <span class="text-[10.5px] jk-text-muted">Panah &lsaquo; &rsaquo; geser 12 tahun</span>
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                    ${years.map(y => {
+                        const count = yearCounts[y] || 0;
+                        const hasEv = count > 0;
+                        const isActive = y === calYear;
+                        const isTodayYear = y === todayYear;
+                        const subText = hasEv ? `${count} projek` : 'Kosong';
+                        return `<button type="button" onclick="selectCalYear(${y})" class="cal-picker-cell ${hasEv ? 'has-event' : ''} ${isTodayYear ? 'is-today' : ''} ${isActive ? 'is-active' : ''}">
+                            <span class="text-sm font-extrabold leading-tight">${y}</span>
+                            <span class="cal-picker-sub text-[10px] font-semibold flex items-center gap-1 ${hasEv ? '' : 'jk-text-muted'}">
+                                ${hasEv ? '<span class="w-1.5 h-1.5 rounded-full bg-amber-300 shrink-0"></span>' : ''}
+                                <span>${subText}</span>
+                            </span>
+                        </button>`;
+                    }).join('')}
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-1">
+                    <button type="button" onclick="goToCalToday()" class="jk-btn-secondary px-3 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer">Tahun Ini (${todayYear})</button>
+                    <button type="button" onclick="toggleCalPicker('')" class="jk-icon-btn px-3 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer">Tutup</button>
+                </div>
+            `;
         }
 
         function selectCalDate(iso) {
@@ -3002,7 +3251,56 @@
         }
 
         function renderCalendar() {
-            document.getElementById('cal-month-title').textContent = `${MONTH_NAMES[calMonth]} ${calYear}`;
+            const monthLabelEl = document.getElementById('cal-month-label');
+            const yearLabelEl = document.getElementById('cal-year-label');
+            const monthBtn = document.getElementById('cal-month-btn');
+            const yearBtn = document.getElementById('cal-year-btn');
+            const prevBtn = document.getElementById('cal-prev-btn');
+            const nextBtn = document.getElementById('cal-next-btn');
+            const weekdaysEl = document.getElementById('cal-weekdays');
+            const gridEl = document.getElementById('cal-grid');
+            const monthPickerEl = document.getElementById('cal-month-picker');
+            const yearPickerEl = document.getElementById('cal-year-picker');
+
+            if (monthLabelEl) monthLabelEl.textContent = MONTH_NAMES[calMonth];
+            if (yearLabelEl) yearLabelEl.textContent = String(calYear);
+            if (monthBtn) {
+                const openM = calPickerMode === 'month';
+                monthBtn.classList.toggle('is-open', openM);
+                monthBtn.setAttribute('aria-expanded', String(openM));
+            }
+            if (yearBtn) {
+                const openY = calPickerMode === 'year';
+                yearBtn.classList.toggle('is-open', openY);
+                yearBtn.setAttribute('aria-expanded', String(openY));
+            }
+            if (prevBtn && nextBtn) {
+                if (calPickerMode === 'month') {
+                    prevBtn.setAttribute('aria-label', 'Tahun sebelumnya');
+                    prevBtn.title = 'Tahun sebelumnya';
+                    nextBtn.setAttribute('aria-label', 'Tahun berikutnya');
+                    nextBtn.title = 'Tahun berikutnya';
+                } else if (calPickerMode === 'year') {
+                    prevBtn.setAttribute('aria-label', '12 tahun sebelumnya');
+                    prevBtn.title = '12 tahun sebelumnya';
+                    nextBtn.setAttribute('aria-label', '12 tahun berikutnya');
+                    nextBtn.title = '12 tahun berikutnya';
+                } else {
+                    prevBtn.setAttribute('aria-label', 'Bulan sebelumnya');
+                    prevBtn.title = 'Bulan sebelumnya';
+                    nextBtn.setAttribute('aria-label', 'Bulan berikutnya');
+                    nextBtn.title = 'Bulan berikutnya';
+                }
+            }
+
+            if (weekdaysEl) weekdaysEl.classList.toggle('hidden', calPickerMode !== '');
+            if (gridEl) gridEl.classList.toggle('hidden', calPickerMode !== '');
+            if (monthPickerEl) monthPickerEl.classList.toggle('hidden', calPickerMode !== 'month');
+            if (yearPickerEl) yearPickerEl.classList.toggle('hidden', calPickerMode !== 'year');
+
+            if (calPickerMode === 'month') renderCalMonthPicker();
+            else if (calPickerMode === 'year') renderCalYearPicker();
+
             const firstDay = new Date(calYear, calMonth, 1).getDay();
             const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
             const todayIso = getTodayIso();
@@ -3028,43 +3326,54 @@
                     ${hasEv ? `<span class="w-1.5 h-1.5 rounded-full bg-amber-300"></span>` : ''}
                 </button>`;
             }
-            document.getElementById('cal-grid').innerHTML = html;
+            if (gridEl) gridEl.innerHTML = html;
 
-            const infoEl = document.getElementById('cal-selected-info');
-            if (!selectedCalDate) {
-                infoEl.classList.add('hidden');
-                infoEl.innerHTML = '';
-            } else {
-                const list = projByDate[selectedCalDate] || [];
-                const isMem = isMemberRole();
-                infoEl.innerHTML = `
-                    <div class="flex items-center justify-between gap-2">
-                        <p class="text-xs font-extrabold jk-text-strong">${formatTanggalIndo(selectedCalDate)}</p>
-                        <div class="flex items-center gap-2">
-                            ${!isMem ? `<button type="button" onclick="openProjectModal('', '${escapeHtml(selectedCalDate)}')" class="text-[10.5px] font-bold jk-text-green cursor-pointer hover:underline">+ Projek</button>` : ''}
-                            <button type="button" onclick="selectCalDate('')" class="text-[10.5px] font-bold jk-text-accent cursor-pointer hover:underline">Tampilkan Semua</button>
-                        </div>
-                    </div>
-                    ${list.length === 0
-                        ? `<p class="text-xs jk-text-muted">Tidak ada jadwal projek pada tanggal ini (kosong).</p>`
-                        : list.map(p => `
-                            <div class="flex items-center justify-between gap-2 p-2 rounded-xl jk-card text-xs">
-                                <div class="min-w-0">
-                                    <p class="font-bold jk-text-strong truncate">${escapeHtml(p.title)}</p>
-                                    <p class="text-[10.5px] jk-text-muted">${escapeHtml(p.time || '09:00')} &bull; ${escapeHtml(p.status)}</p>
-                                </div>
-                                <div class="flex items-center gap-1 shrink-0">
-                                    <button type="button" onclick="handleProjectGcalButton('${escapeHtml(p.id)}')" class="jk-icon-btn px-2 py-1 rounded-lg text-[10px] font-bold flex items-center gap-1 cursor-pointer" title="${p.gcalEventId ? 'Tersinkron — klik untuk buka di Google Calendar' : 'Tambahkan ke Google Calendar'}">${renderInlineSvgIcon('calendar-check', 'w-3 h-3 ' + (p.gcalEventId ? 'jk-text-green' : 'jk-text-accent'))}<span>GCal</span></button>
-                                    ${!isMem ? `<button type="button" onclick="openProjectModal('${escapeHtml(p.id)}')" class="jk-icon-btn px-2 py-1 rounded-lg text-[10px] font-bold cursor-pointer">Edit</button>` : ''}
-                                </div>
+            const selInfoEl = document.getElementById('cal-selected-info');
+            if (selInfoEl) {
+                if (!selectedCalDate || calPickerMode !== '') {
+                    selInfoEl.classList.add('hidden');
+                    selInfoEl.innerHTML = '';
+                } else {
+                    const dayProjs = (projByDate[selectedCalDate] || []).slice()
+                        .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+                    const isMem = isMemberRole();
+                    const headerHtml = `
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="text-xs font-extrabold jk-text-strong">${formatTanggalIndo(selectedCalDate)}</span>
+                                <span class="jk-badge-toska px-2 py-0.5 rounded-full text-[10px] font-bold">${dayProjs.length} projek</span>
                             </div>
-                        `).join('')}
-                `;
-                infoEl.classList.remove('hidden');
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                ${!isMem ? `<button type="button" onclick="openProjectModal('', '${escapeHtml(selectedCalDate)}')" class="jk-btn-primary px-2.5 py-1 rounded-lg text-[10.5px] font-bold flex items-center gap-1 cursor-pointer">${renderInlineSvgIcon('plus', 'w-3 h-3')}<span>Projek</span></button>` : ''}
+                                <button type="button" onclick="selectCalDate('${escapeHtml(selectedCalDate)}')" class="jk-icon-btn px-2 py-1 rounded-lg text-[10.5px] font-bold cursor-pointer">Tampilkan Semua</button>
+                            </div>
+                        </div>
+                    `;
+                    const bodyHtml = dayProjs.length === 0
+                        ? `<p class="text-[11px] jk-text-muted">Tidak ada jadwal projek pada tanggal ini.</p>`
+                        : `<div class="space-y-1.5">${dayProjs.map(p => {
+                            const feeVal = isMem ? getMemberFeeForProject(p) : (Number(p.fee) || 0);
+                            return `
+                                <div class="p-2.5 rounded-xl jk-card flex items-center justify-between gap-2">
+                                    <div class="min-w-0 flex-1">
+                                        <p class="text-xs font-bold jk-text-strong truncate">${escapeHtml(p.title)}</p>
+                                        <p class="text-[10.5px] jk-text-muted truncate">${escapeHtml(p.time || '09:00')} &bull; ${escapeHtml(p.status || 'Terjadwal')}${p.location ? ` &bull; ${escapeHtml(p.location)}` : ''}</p>
+                                    </div>
+                                    <div class="flex items-center gap-1.5 shrink-0">
+                                        <span class="text-[11px] font-extrabold jk-text-accent">${formatRupiah(feeVal)}</span>
+                                        <button type="button" onclick="handleProjectGcalButton('${escapeHtml(p.id)}')" class="jk-icon-btn px-2 py-1 rounded-lg text-[10px] font-bold cursor-pointer" title="Buka / Sinkron Google Calendar">GCal</button>
+                                        ${!isMem ? `<button type="button" onclick="openProjectModal('${escapeHtml(p.id)}')" class="jk-icon-btn px-2 py-1 rounded-lg text-[10px] font-bold flex items-center gap-1 cursor-pointer">${renderInlineSvgIcon('pencil', 'w-3 h-3')}</button>` : ''}
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}</div>`;
+                    selInfoEl.innerHTML = headerHtml + bodyHtml;
+                    selInfoEl.classList.remove('hidden');
+                }
             }
         }
 
-        // --- PROJEK ---
+        // --- DAFTAR PROJEK & MODAL PROJEK ---
         function setProjFilter(f) {
             projFilter = f;
             document.querySelectorAll('.proj-filter-btn').forEach(b => {
@@ -3075,41 +3384,92 @@
             renderProjects();
         }
 
+        function getProjectStatusBadgeClass(status) {
+            if (status === 'Selesai') return 'jk-badge-green';
+            if (status === 'Proses') return 'jk-badge-warn';
+            return 'jk-badge-toska';
+        }
+
         function renderProjects() {
-            const isMem = isMemberRole();
             const listEl = document.getElementById('projects-list');
+            if (!listEl) return;
+            const isMem = isMemberRole();
+
             let filtered = [...projects];
-            if (selectedCalDate) filtered = filtered.filter(p => p.date === selectedCalDate);
             if (projFilter !== 'all') filtered = filtered.filter(p => p.status === projFilter);
-            filtered.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+            if (selectedCalDate) filtered = filtered.filter(p => p.date === selectedCalDate);
+
+            // Urutkan jadwal mendatang terdekat di atas, jadwal lewat meredup di bawah
+            filtered.sort((a, b) => {
+                const aPast = isDatePast(a.date);
+                const bPast = isDatePast(b.date);
+                if (aPast !== bPast) return aPast ? 1 : -1;
+                if (!aPast) {
+                    return (a.date || '9999-12-31').localeCompare(b.date || '9999-12-31') ||
+                           (a.time || '00:00').localeCompare(b.time || '00:00');
+                }
+                return (b.date || '').localeCompare(a.date || '') ||
+                       (b.time || '').localeCompare(a.time || '');
+            });
 
             if (filtered.length === 0) {
-                listEl.innerHTML = `<div class="jk-card rounded-2xl p-6 text-center text-xs jk-text-muted">Belum ada projek yang cocok dengan filter.</div>`;
+                const extraInfo = selectedCalDate ? ` pada ${formatTanggalIndo(selectedCalDate)}` : '';
+                const clearBtn = selectedCalDate
+                    ? `<button type="button" onclick="selectCalDate('${escapeHtml(selectedCalDate)}')" class="jk-btn-secondary mt-3 px-3 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer">Tampilkan Semua Tanggal</button>`
+                    : '';
+                listEl.innerHTML = `<div class="jk-card rounded-2xl p-6 text-center text-xs jk-text-muted">Belum ada projek${escapeHtml(extraInfo)}.${clearBtn ? `<div>${clearBtn}</div>` : ''}</div>`;
                 return;
             }
+
             listEl.innerHTML = filtered.map(p => {
                 const past = isDatePast(p.date);
-                const feeVal = isMem ? getMemberFeeForProject(p) : p.fee;
-                const badgeCls = p.status === 'Selesai' ? 'jk-badge-green' : p.status === 'Proses' ? 'jk-badge-warn' : 'jk-badge-toska';
+                const feeVal = isMem ? getMemberFeeForProject(p) : (Number(p.fee) || 0);
+                const teamArr = Array.isArray(p.freelancers) ? p.freelancers.filter(f => f && f.name) : [];
+                const teamTotal = isMem ? 0 : teamArr.reduce((s, f) => s + (Number(f.fee) || 0), 0);
+                const offset = typeof p.reminderOffset === 'number' ? p.reminderOffset : defaultReminderOffset;
+                const gcalSynced = !!p.gcalEventId;
+                const statusCls = getProjectStatusBadgeClass(p.status);
+
+                const teamChipsHtml = (!isMem && teamArr.length > 0)
+                    ? `<div class="flex flex-wrap items-center gap-1.5 mt-2">
+                        ${teamArr.map(f => `<span class="${f.paid ? 'jk-badge-green' : 'jk-badge-army'} px-2 py-0.5 rounded-full text-[10px] font-semibold">${escapeHtml(f.name)}${f.role ? ` (${escapeHtml(f.role)})` : ''} &bull; ${formatRupiah(f.fee || 0)}</span>`).join('')}
+                       </div>`
+                    : '';
+
                 return `
-                    <article class="jk-card rounded-2xl p-4 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 ${past ? 'opacity-60' : ''}">
-                        <div class="min-w-0 flex-1 space-y-1">
-                            <div class="flex flex-wrap items-center gap-1.5">
-                                <span class="${badgeCls} px-2 py-0.5 rounded-full text-[10px] font-bold">${escapeHtml(p.status)}</span>
-                                <span class="text-[11px] font-semibold jk-text-muted">${formatTanggalIndo(p.date)} &bull; ${escapeHtml(p.time || '09:00')}</span>
-                                ${past ? `<span class="jk-badge-army px-2 py-0.5 rounded-full text-[9.5px] font-bold">Lewat</span>` : ''}
-                                ${p.gcalEventId ? `<span class="jk-badge-green px-2 py-0.5 rounded-full text-[9.5px] font-bold">GCal ✓</span>` : ''}
+                    <article class="jk-card rounded-2xl p-3.5 sm:p-4 space-y-2.5 ${past ? 'opacity-60' : ''}">
+                        <div class="flex flex-wrap items-start justify-between gap-2.5">
+                            <div class="min-w-0 flex-1">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="${statusCls} px-2 py-0.5 rounded-full text-[10px] font-bold">${escapeHtml(p.status || 'Terjadwal')}</span>
+                                    <span class="text-[10.5px] font-semibold jk-text-soft">${formatTanggalIndo(p.date)} &bull; ${escapeHtml(p.time || '09:00')}</span>
+                                    ${past ? `<span class="jk-badge-army px-2 py-0.5 rounded-full text-[9.5px] font-bold">Lewat</span>` : ''}
+                                    ${gcalSynced ? `<span class="jk-badge-green px-2 py-0.5 rounded-full text-[9.5px] font-bold">GCal Tersinkron</span>` : ''}
+                                </div>
+                                <h3 class="text-sm font-extrabold jk-text-strong mt-1 break-words">${escapeHtml(p.title)}</h3>
+                                ${(p.client || p.location) ? `<p class="text-[11px] jk-text-muted mt-0.5 break-words">${[p.client ? `Klien: ${escapeHtml(p.client)}` : '', p.location ? `Lokasi: ${escapeHtml(p.location)}` : ''].filter(Boolean).join(' • ')}</p>` : ''}
+                                ${p.notes ? `<p class="text-[11px] jk-text-soft mt-1 break-words">${escapeHtml(p.notes)}</p>` : ''}
+                                ${(!isMem && offset >= 0) ? `<p class="text-[10px] jk-text-muted mt-1 flex items-center gap-1">${renderInlineSvgIcon('bell', 'w-3 h-3')}<span>Pengingat: ${escapeHtml(getReminderLabel(offset))}</span></p>` : ''}
+                                ${teamChipsHtml}
                             </div>
-                            <h3 class="text-sm font-extrabold jk-text-strong break-words">${escapeHtml(p.title)}</h3>
-                            <p class="text-[11px] jk-text-muted truncate">${escapeHtml(p.client || 'Tanpa klien')}${p.location ? ' &bull; ' + escapeHtml(p.location) : ''}</p>
-                        </div>
-                        <div class="flex items-center gap-1.5 shrink-0 ml-auto">
-                            <span class="text-sm font-extrabold jk-text-accent mr-1">${formatRupiah(feeVal)}</span>
-                            <button type="button" onclick="handleProjectGcalButton('${escapeHtml(p.id)}')" class="jk-icon-btn px-2 py-1.5 rounded-xl text-[10.5px] font-bold flex items-center gap-1 cursor-pointer" title="${p.gcalEventId ? 'Tersinkron — klik untuk buka di Google Calendar' : (isGcalApiConnected() ? 'Sinkronkan ke Google Calendar' : 'Tambahkan ke Google Calendar')}">${renderInlineSvgIcon('calendar-check', 'w-3.5 h-3.5 ' + (p.gcalEventId ? 'jk-text-green' : 'jk-text-accent'))}<span class="hidden sm:inline">GCal</span></button>
-                            ${!isMem ? `
-                                <button type="button" onclick="openProjectModal('${escapeHtml(p.id)}')" class="jk-icon-btn px-2.5 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1 cursor-pointer">${renderInlineSvgIcon('pencil', 'w-3.5 h-3.5')}<span>Edit</span></button>
-                                <button type="button" onclick="deleteProject('${escapeHtml(p.id)}')" class="jk-btn-danger p-2 rounded-xl cursor-pointer" title="Hapus">${renderInlineSvgIcon('trash-2', 'w-3.5 h-3.5')}</button>
-                            ` : ''}
+                            <div class="flex flex-col items-end gap-2 shrink-0 ml-auto">
+                                <div class="text-right">
+                                    <p class="text-[10px] jk-text-muted">${isMem ? 'Fee Saya' : 'Fee Projek'}</p>
+                                    <p class="text-sm font-extrabold jk-text-accent">${formatRupiah(feeVal)}</p>
+                                    ${(!isMem && teamTotal > 0) ? `<p class="text-[10px] jk-text-muted">Bersih: <span class="font-bold jk-text-green">${formatRupiah(feeVal - teamTotal)}</span></p>` : ''}
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                    <button type="button" onclick="handleProjectGcalButton('${escapeHtml(p.id)}')" class="jk-icon-btn px-2.5 py-1.5 rounded-xl text-[10.5px] font-bold flex items-center gap-1 cursor-pointer" title="${gcalSynced ? 'Buka di Google Calendar' : 'Simpan / Sinkron ke Google Calendar'}">
+                                        ${renderInlineSvgIcon('calendar-check', 'w-3.5 h-3.5 jk-text-accent')}<span>GCal</span>
+                                    </button>
+                                    ${!isMem ? `
+                                        <button type="button" onclick="openProjectModal('${escapeHtml(p.id)}')" class="jk-icon-btn px-2.5 py-1.5 rounded-xl text-[10.5px] font-bold flex items-center gap-1 cursor-pointer">
+                                            ${renderInlineSvgIcon('pencil', 'w-3.5 h-3.5')}<span>Edit</span>
+                                        </button>
+                                        <button type="button" onclick="deleteProject('${escapeHtml(p.id)}')" class="jk-btn-danger p-2 rounded-xl cursor-pointer" title="Hapus">${renderInlineSvgIcon('trash-2', 'w-3.5 h-3.5')}</button>
+                                    ` : ''}
+                                </div>
+                            </div>
                         </div>
                     </article>
                 `;
@@ -3119,45 +3479,70 @@
         function refreshTeamDatalist() {
             const dl = document.getElementById('team-names-datalist');
             if (!dl) return;
-            const names = new Set([...freelancers.map(f => f.name), ...members.map(m => m.name)]);
-            dl.innerHTML = Array.from(names).filter(Boolean).map(n => `<option value="${escapeHtml(n)}">`).join('');
+            const seen = new Set();
+            const options = [];
+            const addEntry = (name, role) => {
+                const n = String(name || '').trim();
+                if (!n) return;
+                const key = n.toLowerCase();
+                if (seen.has(key)) return;
+                seen.add(key);
+                options.push(`<option value="${escapeHtml(n)}">${escapeHtml(role || '')}</option>`);
+            };
+            members.forEach(m => addEntry(m.name, m.role || 'Anggota'));
+            freelancers.forEach(f => addEntry(f.name, f.role || 'Freelance'));
+            dl.innerHTML = options.join('');
         }
 
-        function openProjectModal(id = '', presetDate = '') {
+        function openProjectModal(id = '', defaultDate = '') {
             if (isMemberRole()) {
-                showToast('Anggota tidak dapat mengubah projek.', 'info');
+                showToast('Akun Anggota tidak dapat menambah atau mengedit projek.', 'info');
                 return;
             }
-            refreshTeamDatalist();
             document.getElementById('project-form').reset();
-            const delBtn = document.getElementById('proj-delete-btn');
+            refreshTeamDatalist();
+            modalFreelancerRows = [];
+
+            const titleEl = document.getElementById('project-modal-title');
+            const deleteBtn = document.getElementById('proj-delete-btn');
             if (id) {
                 const p = projects.find(x => x.id === id);
                 if (!p) return;
-                document.getElementById('project-modal-title').textContent = 'Edit Projek';
+                titleEl.textContent = 'Edit Projek';
                 document.getElementById('proj-id').value = p.id;
                 document.getElementById('proj-title').value = p.title || '';
-                document.getElementById('proj-date').value = p.date || '';
-                document.getElementById('proj-time').value = p.time || '09:00';
                 document.getElementById('proj-client').value = p.client || '';
                 document.getElementById('proj-location').value = p.location || '';
-                document.getElementById('proj-fee').value = formatRibuan(p.fee || 0);
+                document.getElementById('proj-date').value = p.date || getTodayIso();
+                document.getElementById('proj-time').value = p.time || '09:00';
                 document.getElementById('proj-status').value = p.status || 'Terjadwal';
+                document.getElementById('proj-fee').value = Number(p.fee) > 0 ? formatRibuan(p.fee) : (p.fee === 0 ? '0' : '');
+                const offset = typeof p.reminderOffset === 'number' ? p.reminderOffset : defaultReminderOffset;
+                document.getElementById('proj-reminder').value = String(offset);
                 document.getElementById('proj-notes').value = p.notes || '';
-                document.getElementById('proj-reminder').value = String(p.reminderOffset ?? defaultReminderOffset);
-                modalFreelancerRows = Array.isArray(p.freelancers) ? p.freelancers.map(f => ({ ...f })) : [];
-                if (delBtn) delBtn.classList.remove('hidden');
+                modalFreelancerRows = Array.isArray(p.freelancers)
+                    ? p.freelancers.map(f => ({
+                        name: f.name || '',
+                        role: f.role || '',
+                        email: f.email || '',
+                        fee: Number(f.fee) || 0,
+                        paid: !!f.paid
+                    }))
+                    : [];
+                if (deleteBtn) deleteBtn.classList.remove('hidden');
+                updateProjectModalGcalBar(p.id);
             } else {
-                document.getElementById('project-modal-title').textContent = 'Tambah Projek';
+                titleEl.textContent = 'Tambah Projek';
                 document.getElementById('proj-id').value = '';
-                document.getElementById('proj-date').value = presetDate || selectedCalDate || getTodayIso();
+                document.getElementById('proj-date').value = defaultDate || selectedCalDate || getTodayIso();
                 document.getElementById('proj-time').value = '09:00';
+                document.getElementById('proj-status').value = 'Terjadwal';
                 document.getElementById('proj-reminder').value = String(defaultReminderOffset);
-                modalFreelancerRows = [];
-                if (delBtn) delBtn.classList.add('hidden');
+                if (deleteBtn) deleteBtn.classList.add('hidden');
+                updateProjectModalGcalBar('');
             }
-            renderModalFreelancers();
-            updateProjectModalGcalBar(id);
+
+            renderModalFreelancerRows();
             document.getElementById('project-modal').classList.remove('hidden');
             refreshIcons();
         }
@@ -3166,31 +3551,73 @@
             document.getElementById('project-modal').classList.add('hidden');
         }
 
+        function renderModalFreelancerRows() {
+            const box = document.getElementById('modal-freelancer-rows');
+            if (!box) return;
+            if (modalFreelancerRows.length === 0) {
+                box.innerHTML = `<p class="text-[11px] jk-text-muted text-center py-2">Belum ada tim ditambahkan.</p>`;
+                updateModalFreelancerSummary();
+                return;
+            }
+            box.innerHTML = modalFreelancerRows.map((row, idx) => `
+                <div class="jk-card-soft rounded-xl p-2.5 space-y-2">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <input id="mf-name-${idx}" type="text" list="team-names-datalist" value="${escapeHtml(row.name || '')}" oninput="onModalFreelancerNameInput(${idx}, this.value)" placeholder="Nama anggota / freelance" class="jk-input w-full px-2.5 py-1.5 rounded-lg text-xs">
+                        <input id="mf-role-${idx}" type="text" value="${escapeHtml(row.role || '')}" oninput="modalFreelancerRows[${idx}].role = this.value" placeholder="Peran (mis. Fotografer)" class="jk-input w-full px-2.5 py-1.5 rounded-lg text-xs">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <input id="mf-email-${idx}" type="email" value="${escapeHtml(row.email || '')}" oninput="modalFreelancerRows[${idx}].email = this.value" placeholder="Email (cocokkan akun Anggota)" class="jk-input w-full px-2.5 py-1.5 rounded-lg text-xs">
+                        <div class="flex items-center gap-1.5">
+                            <input id="mf-fee-${idx}" type="text" inputmode="numeric" autocomplete="off" value="${Number(row.fee) > 0 ? formatRibuan(row.fee) : ''}" onkeydown="handleMoneyKeydown(event)" oninput="handleMoneyInput(this, function(v){ modalFreelancerRows[${idx}].fee = v; updateModalFreelancerSummary(); })" placeholder="Fee (Rp)" class="jk-input flex-1 min-w-0 px-2.5 py-1.5 rounded-lg text-xs font-bold">
+                            <button type="button" onclick="toggleModalFreelancerPaid(${idx})" class="${row.paid ? 'jk-badge-green' : 'jk-badge-warn'} px-2 py-1.5 rounded-lg text-[10px] font-bold shrink-0 cursor-pointer" title="Ubah status lunas">${row.paid ? 'Lunas' : 'Belum'}</button>
+                            <button type="button" onclick="removeModalFreelancerRow(${idx})" class="jk-btn-danger p-1.5 rounded-lg shrink-0 cursor-pointer" title="Hapus baris">${renderInlineSvgIcon('trash-2', 'w-3.5 h-3.5')}</button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            updateModalFreelancerSummary();
+        }
+
         function addModalFreelancerRow() {
             modalFreelancerRows.push({ name: '', role: '', email: '', fee: 0, paid: false });
-            renderModalFreelancers();
+            renderModalFreelancerRows();
+            const newIdx = modalFreelancerRows.length - 1;
+            setTimeout(() => { document.getElementById(`mf-name-${newIdx}`)?.focus(); }, 30);
         }
 
         function removeModalFreelancerRow(idx) {
             modalFreelancerRows.splice(idx, 1);
-            renderModalFreelancers();
+            renderModalFreelancerRows();
         }
 
         function onModalFreelancerNameInput(idx, val) {
             if (!modalFreelancerRows[idx]) return;
             modalFreelancerRows[idx].name = val;
-            const lower = String(val || '').trim().toLowerCase();
-            if (!lower) return;
-            const matchFl = freelancers.find(f => String(f.name || '').trim().toLowerCase() === lower);
-            const matchMem = members.find(m => String(m.name || '').trim().toLowerCase() === lower);
-            if (matchFl || matchMem) {
-                const row = modalFreelancerRows[idx];
-                if (!row.role) row.role = (matchFl && matchFl.role) || (matchMem && matchMem.role) || '';
-                if (!row.email) row.email = (matchMem && matchMem.email) || (matchFl && matchFl.email) || '';
-                if (!row.fee && matchFl && Number(matchFl.rate) > 0) {
-                    row.fee = Number(matchFl.rate);
-                    const feeInput = document.getElementById(`modal-fl-fee-${idx}`);
-                    if (feeInput && !feeInput.value) feeInput.value = formatRibuan(row.fee);
+            const norm = String(val || '').trim().toLowerCase();
+            if (!norm) return;
+
+            const flMatch = freelancers.find(f => String(f.name || '').trim().toLowerCase() === norm);
+            const memMatch = members.find(m => String(m.name || '').trim().toLowerCase() === norm);
+            if (flMatch || memMatch) {
+                const roleEl = document.getElementById(`mf-role-${idx}`);
+                const emailEl = document.getElementById(`mf-email-${idx}`);
+                const feeEl = document.getElementById(`mf-fee-${idx}`);
+
+                const nextRole = (flMatch && flMatch.role) || (memMatch && memMatch.role) || '';
+                const nextEmail = (memMatch && memMatch.email) || (flMatch && flMatch.email) || '';
+                const nextRate = flMatch && Number(flMatch.rate) > 0 ? Number(flMatch.rate) : 0;
+
+                if (nextRole && !modalFreelancerRows[idx].role) {
+                    modalFreelancerRows[idx].role = nextRole;
+                    if (roleEl) roleEl.value = nextRole;
+                }
+                if (nextEmail && !modalFreelancerRows[idx].email) {
+                    modalFreelancerRows[idx].email = nextEmail;
+                    if (emailEl) emailEl.value = nextEmail;
+                }
+                if (nextRate > 0 && !modalFreelancerRows[idx].fee) {
+                    modalFreelancerRows[idx].fee = nextRate;
+                    if (feeEl) feeEl.value = formatRibuan(nextRate);
                 }
                 updateModalFreelancerSummary();
             }
@@ -3199,50 +3626,45 @@
         function toggleModalFreelancerPaid(idx) {
             if (!modalFreelancerRows[idx]) return;
             modalFreelancerRows[idx].paid = !modalFreelancerRows[idx].paid;
-            renderModalFreelancers();
+            renderModalFreelancerRows();
         }
 
         function updateModalFreelancerSummary() {
-            const total = modalFreelancerRows.reduce((s, r) => s + (Number(r.fee) || 0), 0);
             const el = document.getElementById('modal-freelancers-summary');
-            if (el) el.textContent = `Total Tim: ${formatRupiah(total)}`;
-        }
-
-        function renderModalFreelancers() {
-            const el = document.getElementById('modal-freelancer-rows');
             if (!el) return;
-            if (modalFreelancerRows.length === 0) {
-                el.innerHTML = `<p class="text-[11px] jk-text-muted text-center py-2">Belum ada tim ditambahkan.</p>`;
-            } else {
-                el.innerHTML = modalFreelancerRows.map((r, i) => `
-                    <div class="grid grid-cols-12 gap-1.5 items-center">
-                        <input type="text" list="team-names-datalist" value="${escapeHtml(r.name)}" oninput="onModalFreelancerNameInput(${i}, this.value)" placeholder="Nama" class="col-span-4 jk-input px-2 py-1.5 rounded-lg text-[11px]">
-                        <input type="text" value="${escapeHtml(r.role || '')}" oninput="modalFreelancerRows[${i}].role=this.value" placeholder="Peran" class="col-span-3 jk-input px-2 py-1.5 rounded-lg text-[11px]">
-                        <input id="modal-fl-fee-${i}" type="text" inputmode="numeric" autocomplete="off" value="${Number(r.fee) > 0 ? formatRibuan(r.fee) : ''}" onkeydown="handleMoneyKeydown(event)" oninput="handleMoneyInput(this, v => { modalFreelancerRows[${i}].fee = v; updateModalFreelancerSummary(); })" placeholder="Fee" class="col-span-3 jk-input px-2 py-1.5 rounded-lg text-[11px] font-semibold">
-                        <button type="button" onclick="removeModalFreelancerRow(${i})" class="col-span-2 jk-btn-danger py-1.5 rounded-lg flex items-center justify-center cursor-pointer" title="Hapus baris">${renderInlineSvgIcon('trash-2', 'w-3.5 h-3.5')}</button>
-                    </div>
-                `).join('');
-            }
-            updateModalFreelancerSummary();
+            const total = modalFreelancerRows.reduce((s, r) => s + (Number(r.fee) || 0), 0);
+            el.textContent = `Total Tim: ${formatRupiah(total)}`;
         }
 
         function saveProject(event) {
             event.preventDefault();
+            if (isMemberRole()) {
+                showToast('Akun Anggota tidak dapat menyimpan perubahan projek.', 'error');
+                return;
+            }
             const id = document.getElementById('proj-id').value;
             const existing = id ? projects.find(x => x.id === id) : null;
             const parsedReminder = parseInt(document.getElementById('proj-reminder').value, 10);
             const data = {
                 id: id || uid('proj'),
                 title: document.getElementById('proj-title').value.trim(),
-                date: document.getElementById('proj-date').value,
-                time: document.getElementById('proj-time').value || '09:00',
                 client: document.getElementById('proj-client').value.trim(),
                 location: document.getElementById('proj-location').value.trim(),
+                date: document.getElementById('proj-date').value,
+                time: document.getElementById('proj-time').value || '09:00',
                 fee: parseRibuan(document.getElementById('proj-fee').value),
                 status: document.getElementById('proj-status').value,
                 reminderOffset: Number.isNaN(parsedReminder) ? defaultReminderOffset : parsedReminder,
                 notes: document.getElementById('proj-notes').value.trim(),
-                freelancers: modalFreelancerRows.filter(r => r.name && r.name.trim()),
+                freelancers: modalFreelancerRows
+                    .filter(r => r && r.name && r.name.trim())
+                    .map(r => ({
+                        name: r.name.trim(),
+                        role: String(r.role || '').trim(),
+                        email: normalizeEmail(r.email || ''),
+                        fee: Number(r.fee) || 0,
+                        paid: !!r.paid
+                    })),
                 // Pertahankan referensi event Google Calendar yang sudah tersinkron
                 gcalEventId: existing && existing.gcalEventId ? existing.gcalEventId : '',
                 gcalSyncedAt: existing && existing.gcalSyncedAt ? existing.gcalSyncedAt : 0
@@ -4200,7 +4622,7 @@
 
         function toggleTeamPaid(projectId, fIdx) {
             const p = projects.find(x => x.id === projectId);
-            if (!p || !p.freelancers[fIdx]) return;
+            if (!p || !Array.isArray(p.freelancers) || !p.freelancers[fIdx]) return;
             p.freelancers[fIdx].paid = !p.freelancers[fIdx].paid;
             saveLocalData();
             renderAll();
@@ -4208,7 +4630,7 @@
 
         function openTeamAssignmentModal(projectId, fIdx) {
             const p = projects.find(x => x.id === projectId);
-            if (!p || !p.freelancers[fIdx]) return;
+            if (!p || !Array.isArray(p.freelancers) || !p.freelancers[fIdx]) return;
             const f = p.freelancers[fIdx];
             refreshTeamDatalist();
             document.getElementById('ta-project-id').value = projectId;
@@ -4232,7 +4654,7 @@
             const projectId = document.getElementById('ta-project-id').value;
             const fIdx = parseInt(document.getElementById('ta-f-idx').value, 10);
             const p = projects.find(x => x.id === projectId);
-            if (!p || !p.freelancers[fIdx]) return;
+            if (!p || !Array.isArray(p.freelancers) || !p.freelancers[fIdx]) return;
             p.freelancers[fIdx] = {
                 ...p.freelancers[fIdx],
                 name: document.getElementById('ta-name').value.trim(),
@@ -4251,7 +4673,7 @@
             const projectId = document.getElementById('ta-project-id').value;
             const fIdx = parseInt(document.getElementById('ta-f-idx').value, 10);
             const p = projects.find(x => x.id === projectId);
-            if (!p || !p.freelancers[fIdx]) return;
+            if (!p || !Array.isArray(p.freelancers) || !p.freelancers[fIdx]) return;
             const name = p.freelancers[fIdx].name;
             closeTeamAssignmentModal();
             openConfirmModal('Hapus Penugasan Tim', `Hapus "${name}" dari "${p.title}"?`, () => {
@@ -4989,6 +5411,10 @@
             runGlobalSearch,
             changeCalMonth,
             selectCalDate,
+            toggleCalPicker,
+            selectCalMonth,
+            selectCalYear,
+            goToCalToday,
             setProjFilter,
             openProjectModal,
             closeProjectModal,
