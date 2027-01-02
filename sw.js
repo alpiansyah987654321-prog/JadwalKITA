@@ -1,33 +1,33 @@
-'use strict';
+const CACHE_NAME = 'jadwalkita-app-shell-v2';
+const SDK_CACHE_NAME = 'jadwalkita-sdk-v1';
 
-/**
- * Service Worker untuk JadwalKITA
- * Strategi: Network-First untuk aset aplikasi lokal agar pembaruan langsung tampil saat online,
- * dengan cadangan cache saat offline. Permintaan Firebase & Google API selalu dilewati agar data
- * cloud dan autentikasi tetap akurat (fresh).
- */
-
-const CACHE_NAME = 'jadwalkita-app-shell-v1';
-
-// Daftar file inti yang dicache secara aman (tanpa menggagalkan instalasi jika file PNG belum diunggah)
+// Daftar file inti yang dicache secara aman (tanpa menggagalkan instalasi jika salah satu file belum ada)
 const APP_SHELL_FILES = [
     './',
     './index.html',
     './manifest.json',
-    './icon.svg'
+    './icon.svg',
+    './icon-192.png',
+    './icon-512.png'
 ];
 
-// Host eksternal yang tidak boleh dicache agar sinkronisasi Firebase & login selalu normal
+// Host API dinamis yang tidak boleh dicache agar login, token & sinkronisasi database selalu akurat
 const BYPASS_HOSTS = [
-    'firebase',
     'firebaseapp.com',
     'firebaseio.com',
     'firestore.googleapis.com',
     'identitytoolkit.googleapis.com',
     'securetoken.googleapis.com',
-    'googleapis.com',
-    'gstatic.com'
+    'accounts.google.com',
+    'www.googleapis.com'
 ];
+
+/**
+ * Menentukan apakah request merupakan modul Firebase JS SDK berversi tetap (aman untuk cache offline).
+ */
+function isImmutableFirebaseSdk(urlObj) {
+    return urlObj.hostname === 'www.gstatic.com' && urlObj.pathname.startsWith('/firebasejs/');
+}
 
 /**
  * Menentukan apakah URL harus dilewati dari caching Service Worker.
@@ -35,6 +35,9 @@ const BYPASS_HOSTS = [
 function shouldBypassCache(urlObj) {
     if (!urlObj || (urlObj.protocol !== 'http:' && urlObj.protocol !== 'https:')) {
         return true;
+    }
+    if (isImmutableFirebaseSdk(urlObj)) {
+        return false;
     }
     const host = urlObj.hostname.toLowerCase();
     return BYPASS_HOSTS.some((blocked) => host === blocked || host.includes(blocked));
@@ -54,11 +57,12 @@ self.addEventListener('install', (event) => {
 
 // Tahap aktivasi: bersihkan cache versi lama & ambil alih kontrol klien yang terbuka
 self.addEventListener('activate', (event) => {
+    const keepCaches = new Set([CACHE_NAME, SDK_CACHE_NAME]);
     event.waitUntil(
         caches.keys()
             .then((cacheNames) => Promise.all(
                 cacheNames
-                    .filter((name) => name !== CACHE_NAME)
+                    .filter((name) => !keepCaches.has(name))
                     .map((oldName) => caches.delete(oldName))
             ))
             .catch(() => {})
@@ -66,7 +70,14 @@ self.addEventListener('activate', (event) => {
     );
 });
 
-// Tahap fetch: Network-First untuk halaman/aset same-origin, lewati seluruh API Firebase
+// Izinkan aplikasi memicu aktivasi cepat saat ada pembaruan worker
+self.addEventListener('message', (event) => {
+    if (event.data && event.data.type === 'SKIP_WAITING') {
+        self.skipWaiting();
+    }
+});
+
+// Tahap fetch: Cache-First untuk SDK Firebase berversi tetap, Network-First untuk aset aplikasi
 self.addEventListener('fetch', (event) => {
     const request = event.request;
     if (!request || request.method !== 'GET') return;
@@ -78,8 +89,24 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // Lewati API Firebase / Google & origin lain yang berisiko menyimpan respon usang
+    // Lewati seluruh API Firebase / Google OAuth agar sesi & data selalu akurat
     if (shouldBypassCache(urlObj)) return;
+
+    // Cache-First untuk modul JS Firebase SDK berversi tetap agar tetap jalan offline setelah kunjungan pertama
+    if (isImmutableFirebaseSdk(urlObj)) {
+        event.respondWith(
+            caches.open(SDK_CACHE_NAME).then(async (cache) => {
+                const cached = await cache.match(request);
+                if (cached) return cached;
+                const networkResponse = await fetch(request);
+                if (networkResponse && (networkResponse.ok || networkResponse.type === 'opaque')) {
+                    cache.put(request, networkResponse.clone()).catch(() => {});
+                }
+                return networkResponse;
+            }).catch(async () => (await caches.match(request)) || Response.error())
+        );
+        return;
+    }
 
     // Hanya kelola navigasi halaman dan file dari origin aplikasi sendiri
     const isSameOrigin = urlObj.origin === self.location.origin;
